@@ -130,7 +130,7 @@ def main():
     print(f"\nTrain : {len(splits['train'])} | Test : {len(splits['test'])}")
     print(f"Aperçu : {out / 'preview.png'}")
     if empty:
-        print(f"⚠️  {len(empty)} contours quasi vides, à vérifier : {empty[:10]}")
+        print(f"ATTENTION : {len(empty)} contours quasi vides, à vérifier : {empty[:10]}")
 
 
 if __name__ == "__main__":

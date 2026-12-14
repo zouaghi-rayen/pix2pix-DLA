@@ -34,20 +34,20 @@ for split in ("train", "test"):
         ratios.append((a < 128).mean())               # proportion de pixels de trait
     if bad:
         ok = False
-        print(f"  ✗ {len(bad)} images pas en 512x256 RGB : {bad[:10]}")
+        print(f"  ECHEC {len(bad)} images pas en 512x256 RGB : {bad[:10]}")
     else:
-        print("  ✓ toutes en 512x256 RGB")
+        print("  OK toutes en 512x256 RGB")
 
     na = {f.name for f in (root / "A" / split).glob("*.png")}
     nb = {f.name for f in (root / "B" / split).glob("*.png")}
     if na == nb == names[split]:
-        print("  ✓ A/, B/ et AB ont les mêmes noms")
+        print("  OK A/, B/ et AB ont les mêmes noms")
     else:
         ok = False
-        print(f"  ✗ noms différents : A^B={sorted(na ^ nb)[:10]} AB^A={sorted(names[split] ^ na)[:10]}")
+        print(f"  ECHEC noms différents : A^B={sorted(na ^ nb)[:10]} AB^A={sorted(names[split] ^ na)[:10]}")
 
 leak = names["train"] & names["test"]
-print(f"{'✗' if leak else '✓'} monstres communs train/test : {len(leak)} {sorted(leak)[:10]}")
+print(f"{'ECHEC' if leak else 'OK'} monstres communs train/test : {len(leak)} {sorted(leak)[:10]}")
 ok &= not leak
 
 print(f"Contours quasi vides (moy. A > 253) : {len(empty)} {empty}")

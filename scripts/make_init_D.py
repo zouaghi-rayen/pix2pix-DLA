@@ -8,7 +8,7 @@ des sprites, pas des chaussures).
 À lancer depuis la racine du repo :
   python scripts/make_init_D.py --out checkpoints/init_D/latest_net_D.pth
 
-⚠️ À VÉRIFIER contre la version du repo utilisée : signature de networks.define_D
+À VÉRIFIER contre la version du repo utilisée : signature de networks.define_D
 et format des state_dict sauvegardés/rechargés (models/base_model.py : save_networks /
 load_networks). Adapter si nécessaire.
 """
