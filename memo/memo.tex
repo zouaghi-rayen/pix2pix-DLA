@@ -1,0 +1,206 @@
+% Compiler : latexmk -pdf memo.tex
+\documentclass[submission,shortpaper]{pai2r}
+\usepackage[french]{babel}
+\usepackage{float}   % [H] : garde les tableaux a leur place
+
+% ---------------------------------------------------------------
+% CONSIGNES DE REDACTION (texte bleu)
+% Les afficher :  \guidestrue     Les masquer (rendu final) : \guidesfalse
+% ---------------------------------------------------------------
+\newif\ifguides
+\guidestrue
+\newcommand{\guide}[1]{\ifguides{\par\noindent\small\color{paiBlue}#1\par}\fi}
+
+\title{Comprendre pix2pix : traduction d'image à image par réseaux antagonistes conditionnels}
+\author{Ali Ikched, Prénom Nom, Prénom Nom}   % TODO : noms du groupe
+\volume{2026--2027}
+\issue{1}{Advanced Deep Learning}
+\course{Advanced Deep Learning}
+\affiliation{INSA Rouen Normandie}
+\emails{}                                      % TODO (facultatif)
+\code{https://TODO-lien-git}                   % TODO
+\data{https://TODO-lien-donnees}               % TODO
+
+\begin{document}
+\maketitle
+
+\begin{paiabstract}
+\guide{À écrire en dernier, 4 ou 5 phrases : le problème, l'idée du papier, comment les auteurs la testent, ce qu'ils trouvent, votre contribution et votre principale critique.}
+\end{paiabstract}
+\keywords{GAN conditionnel, traduction d'image à image, U-Net, PatchGAN}
+
+\section{Introduction}
+\guide{Environ 1/3 de page.
+\begin{itemize}
+  \item Qu'est-ce que la traduction d'image à image ? Donnez deux exemples.
+  \item Pourquoi minimiser une distance L2 entre pixels donne-t-il du flou ?
+  \item Que veut dire \og apprendre la fonction de perte \fg{} ?
+  \item Quelles sont les deux contributions annoncées ? (fin de la Sec.~1)
+\end{itemize}}
+
+\section{Positionnement}
+\guide{Quelques phrases (Sec.~2).
+\begin{itemize}
+  \item Perte non structurée ou structurée : quelle différence ?
+  \item Les GAN conditionnels existaient déjà : qu'est-ce qui est nouveau ici ?
+\end{itemize}}
+
+\section{Méthode}
+\subsection{Fonction objectif}
+\begin{equation}
+  G^{*} = \arg\min_{G}\max_{D}\; \mathcal{L}_{cGAN}(G,D) + \lambda\,\mathcal{L}_{L1}(G)
+  \label{eq:objectif}
+\end{equation}
+\guide{Environ 1/2 page (Sec.~3.1).
+\begin{itemize}
+  \item Définissez $G$, $D$, $x$, $y$ et $\lambda$. Que cherche chaque réseau ?
+  \item Pourquoi $D$ reçoit-il aussi l'entrée $x$ ?
+  \item Que fait chacun des deux termes ? Pourquoi L1 plutôt que L2 ?
+  \item D'où vient l'aléa ? Pourquoi les sorties varient-elles si peu ?
+\end{itemize}}
+
+\subsection{Générateur : U-Net}
+\guide{Environ 1/4 de page (Sec.~3.2.1).
+\begin{itemize}
+  \item Quel est le problème du goulot d'étranglement d'un encodeur-décodeur ?
+  \item Que transportent les connexions directes, et pourquoi est-ce utile ici ?
+\end{itemize}}
+
+\subsection{Discriminateur : PatchGAN}
+\guide{Environ 1/4 de page (Sec.~3.2.2).
+\begin{itemize}
+  \item Que juge-t-il, et comment obtient-on une seule décision ?
+  \item Qui s'occupe des basses fréquences ? Des hautes fréquences ?
+\end{itemize}}
+
+\subsection{Entraînement}
+\guide{Quelques phrases (Sec.~3.3 et 6.2) : alternance $D$/$G$, perte de $D$ divisée par 2, Adam, taille de batch, dropout et batchnorm au test.}
+
+\section{Expériences des auteurs}
+\subsection{Comment évaluer ?}
+\guide{Quelques phrases (Sec.~4.1) : pourquoi l'erreur par pixel ne suffit-elle pas ? Principe du test humain (AMT) et du FCN-score.}
+
+\subsection{Rôle de chaque perte}
+\begin{table}[H]
+  \centering\small
+  \caption{FCN-scores selon la perte, Cityscapes. Valeurs de~\cite{isola}, Tab.~1.}
+  \label{tab:pertes}
+  \begin{tabular}{lccc}
+    \toprule
+    Perte & Pixel & Classe & IoU \\
+    \midrule
+    L1        & 0,42 & 0,15 & 0,11 \\
+    GAN       & 0,22 & 0,05 & 0,01 \\
+    cGAN      & 0,57 & 0,22 & 0,16 \\
+    L1 + GAN  & 0,64 & 0,20 & 0,15 \\
+    L1 + cGAN & 0,66 & 0,23 & 0,17 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\guide{Environ 1/3 de page (Sec.~4.2). Commentez la Tab.~\ref{tab:pertes} : pourquoi le GAN non conditionnel échoue-t-il ? Qu'apporte L1 au cGAN ?}
+
+\subsection{La question de la couleur}
+\begin{table}[H]
+  \centering\small
+  \caption{Intersection des histogrammes de couleur (Lab) avec la vérité terrain. Valeurs de~\cite{isola}, Fig.~7.}
+  \label{tab:couleur}
+  \begin{tabular}{lccc}
+    \toprule
+    Perte & L & a & b \\
+    \midrule
+    L1        & 0,81 & 0,69 & 0,70 \\
+    cGAN      & 0,87 & 0,74 & 0,84 \\
+    L1 + cGAN & 0,86 & 0,84 & 0,82 \\
+    PixelGAN  & 0,83 & 0,68 & 0,78 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\guide{Environ 1/3 de page : c'est le lien avec votre projet. Pourquoi L1 pousse-t-elle vers des couleurs grisâtres (pensez à la médiane) ? Que change le cGAN ? Que montre la Fig.~9 ?}
+
+\subsection{Choix d'architecture}
+\guide{Environ 1/4 de page (Sec.~4.3 et 4.4, Tab.~2 et 3) : effet de la suppression des connexions directes ; effet de la taille des patchs, de $1\times1$ à $286\times286$. Pourquoi le plus grand n'est-il pas le meilleur ?}
+
+\section{Notre contribution}
+\guide{Environ 1 page pour toute la section : ce que \textbf{vous} avez fait, au-delà du papier.}
+\subsection{Objectif et protocole}
+\guide{\begin{itemize}
+  \item La tâche : du contour au sprite Tuxemon. Quelles questions posez-vous ?
+  \item Les données : source, nombre d'images, extraction des contours, séparation train/test.
+  \item Ce qui est repris (code des auteurs, poids pré-entraînés) et ce qui est de vous (données, protocole, métriques, analyses). Soyez explicites.
+\end{itemize}}
+\subsection{Résultats}
+\begin{table}[H]
+  \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+  \caption{Nos résultats, moyennes sur 41 images de test. SSIM, $\Delta E$ et saturation (Sat.) sont calculés sur le monstre. Saturation des vrais sprites : 0,38.}
+  \label{tab:nous}
+  \begin{tabular}{lccccc}
+    \toprule
+    Modèle, images & LPIPS$\downarrow$ & SSIM$\uparrow$ & $\Delta E\downarrow$ & F1$\uparrow$ & Sat. \\
+    \midrule
+    Baseline edges2shoes & 0,408 & 0,18 & 37,0 & 0,59 & 0,21 \\
+    Fine-tuning, 50 & 0,178 & 0,38 & 30,3 & 0,89 & 0,40 \\
+    Fine-tuning, 371 & 0,144 & 0,51 & 26,0 & 0,95 & 0,44 \\
+    Scratch, 50 & 0,157 & 0,47 & 26,8 & 0,92 & 0,35 \\
+    Scratch, 371 & 0,107 & 0,64 & 20,6 & 0,96 & 0,39 \\
+    \midrule
+    Scratch, 371, L1 seule & 0,104 & 0,64 & 18,9 & 0,96 & 0,40 \\
+    Scratch, 371, cGAN seul & 0,131 & 0,57 & 25,6 & 0,97 & 0,49 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig1_taille.png}
+  \caption{Fine-tuning et entraînement from scratch selon le nombre d'images.}
+  \label{fig:taille}
+\end{figure*}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig3_grille_ablation.png}
+  \caption{Ablation des pertes, from scratch, 371 images.}
+  \label{fig:ablation}
+\end{figure}
+\guide{Commentez la Tab.~\ref{tab:nous}, la Fig.~\ref{fig:taille} et la Fig.~\ref{fig:ablation}.
+\begin{itemize}
+  \item Quel est l'effet du nombre d'images ?
+  \item Le pré-entraînement aide-t-il dans votre configuration ? Pourquoi, selon vous ? (dites que c'est une hypothèse)
+  \item Que change chaque perte sur la couleur ? Comparez $\Delta E$ et saturation.
+\end{itemize}}
+\subsection{Ce que cela dit du papier}
+\guide{\begin{itemize}
+  \item Confirmé ? Quelques centaines d'images suffisent-elles ?
+  \item Nuancé ? L1 seule n'est ici ni plus floue à l'œil, ni moins saturée en moyenne. Pourquoi, sur du pixel art ?
+  \item Vos métriques comparent à une seule vérité : en quoi cela avantage-t-il L1 ?
+\end{itemize}}
+\subsection{Limites de notre étude}
+\guide{Un seul entraînement par configuration ; 41 images de test et pas de validation ; un seul learning rate et un seul $\lambda$ ; pas de mesure du réalisme.}
+
+\section{Analyse critique du papier}
+\guide{Environ 3/4 de page. Ce sont des pistes : gardez celles que vous savez défendre, donnez votre avis et appuyez-vous sur vos résultats.}
+\subsection{Points forts}
+\guide{\begin{itemize}
+  \item Une même méthode pour des tâches très différentes (Fig.~1).
+  \item Chaque choix est testé séparément : perte, générateur, patchs (Tab.~1 à 3).
+  \item Code public, largement réutilisé (Sec.~4.7) ; échecs montrés (Fig.~21).
+\end{itemize}}
+\subsection{Points faibles}
+\guide{\begin{itemize}
+  \item Les ablations chiffrées reposent sur un seul jeu de données, Cityscapes. Peut-on généraliser ?
+  \item Le même modèle U-Net (L1+cGAN) obtient 0,66 en Tab.~1 et 0,55 en Tab.~2. Les auteurs l'expliquent par la taille de batch et le hasard, mais ne donnent pas d'intervalle d'erreur. Les petits écarts sont-ils significatifs ?
+  \item L1+GAN (0,64) est très proche de L1+cGAN (0,66) : le conditionnement de $D$ est-il si important une fois L1 ajoutée ?
+  \item Le bruit est ignoré : une seule sortie par entrée, alors que plusieurs couleurs sont possibles.
+  \item Une méthode spécialisée fait mieux en colorisation (Tab.~5), et L1 seule en segmentation (Tab.~6).
+  \item Il faut des paires d'images alignées.
+\end{itemize}}
+
+\section{Conclusion}
+\guide{3 ou 4 phrases : ce que vous retenez du papier, ce que vos expériences ajoutent, et ce que vous amélioreriez.}
+
+\paperlinks
+
+\begin{thebibliography}{9}
+\bibitem{isola}
+P. Isola, J.-Y. Zhu, T. Zhou, A. A. Efros. Image-to-Image Translation with Conditional Adversarial Networks. arXiv:1611.07004v3, 2018.
+\end{thebibliography}
+
+\end{document}
