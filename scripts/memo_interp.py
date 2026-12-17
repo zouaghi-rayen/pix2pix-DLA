@@ -29,7 +29,7 @@ Y = [ig.load(str(f).replace("_real_A", "_real_B")) for f in files]
 P = ig.panels(a, names, X, Y, run)
 
 cols = [("contour", "Contour"), ("généré", "Generated"), ("32px", "Skip 32 px\nremoved"),
-        ("<=16px", "Layers ≤ 16 px\nremoved"), ("D faux", "Grad-CAM of D\n(“fake”)")]
+        ("<=16px", "Layers ≤ 16 px\nremoved")]
 fig, axes = plt.subplots(len(P), len(cols), figsize=(3.5, 3.5 * len(P) / len(cols)))
 for i, q in enumerate(P.values()):
     for j, (k, t) in enumerate(cols):
@@ -38,7 +38,7 @@ for i, q in enumerate(P.values()):
         for s in ax.spines.values():
             s.set_color("#c9ccd0"); s.set_linewidth(0.5)
         if i == 0:
-            ax.set_title(t, fontsize=6, pad=3)
+            ax.set_title(t, fontsize=6.5, pad=3)
 fig.subplots_adjust(left=0, right=1, bottom=0, top=1, wspace=0.04, hspace=0.04)
 fig.savefig(a.out, dpi=400, bbox_inches="tight", pad_inches=0.02)
 print(a.out)

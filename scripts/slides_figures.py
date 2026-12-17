@@ -151,19 +151,21 @@ def transfer(d, a):
              d.img("tuxemon_scratch_all", k), d.img("tuxemon_scratch_all", k, "real_B")] for k in n]
     fig, _ = imgrid(rows, ["croquis", "edges2shoes\ntel quel", "edges2shoes\naffiné", "entraîné\nde zéro", "cible"], None, w=0.8, fs=7.5)
     save(fig, a, "transfer_grid.pdf")
-    fig, axes = plt.subplots(2, 1, figsize=(2.35, 3.1), sharex=True)
     x = np.array(list(NS.values()))
-    for ax, (m, t) in zip(axes, (("lpips", "LPIPS  ↓"), ("deltaE_mask", "Écart de couleur ΔE  ↓"))):
-        for kind, c, dx in (("ft", FT, 0.97), ("scratch", SC, 1.03)):
-            v = [d.v(f"tuxemon_{kind}_{n}", m) for n in NS]
-            mu, ci = np.array([i.mean() for i in v]), np.array([ci95(i) for i in v]).T
-            ax.errorbar(x * dx, mu, yerr=[mu - ci[0], ci[1] - mu], color=c, marker="o", ms=4.5, lw=1.6, elinewidth=0.8)
-        ax.set_xscale("log"); ax.set_xticks(x, x); ax.minorticks_off(); ax.set_title(t, fontsize=8); virgule(ax)
-    axes[1].set_xlabel("images d'entraînement")
-    axes[0].text(195, 0.186, "affiné", color=FT, fontsize=8, fontweight="bold")
-    axes[0].text(52, 0.106, "de zéro", color=SC, fontsize=8, fontweight="bold")
-    fig.tight_layout(h_pad=0.8)
-    save(fig, a, "transfer.pdf")
+    for name, shape, size in (("transfer.pdf", (2, 1), (2.35, 3.1)), ("transfer_large.pdf", (1, 2), (4.3, 1.9))):   # colonne (16:9) ou largeur (4:3)
+        fig, axes = plt.subplots(*shape, figsize=size, sharex=True)
+        for ax, (m, t) in zip(axes, (("lpips", "LPIPS  ↓"), ("deltaE_mask", "Écart de couleur ΔE  ↓"))):
+            for kind, c, dx in (("ft", FT, 0.97), ("scratch", SC, 1.03)):
+                v = [d.v(f"tuxemon_{kind}_{n}", m) for n in NS]
+                mu, ci = np.array([i.mean() for i in v]), np.array([ci95(i) for i in v]).T
+                ax.errorbar(x * dx, mu, yerr=[mu - ci[0], ci[1] - mu], color=c, marker="o", ms=4.5, lw=1.6, elinewidth=0.8)
+            ax.set_xscale("log"); ax.set_xticks(x, x); ax.minorticks_off(); ax.set_title(t, fontsize=8); virgule(ax)
+            if shape[0] == 1 or ax is axes[1]:
+                ax.set_xlabel("images d'entraînement")
+        axes[0].text(195, 0.186, "affiné", color=FT, fontsize=8, fontweight="bold")
+        axes[0].text(52, 0.106, "de zéro", color=SC, fontsize=8, fontweight="bold")
+        fig.tight_layout(h_pad=0.8)
+        save(fig, a, name)
 
 
 def loss(d, a):
