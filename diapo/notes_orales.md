@@ -1,11 +1,13 @@
 # Notes orales (10 min)
 
-Générées depuis les `\note{}` de `presentation.tex`. Ancienne version : `notes_orales_v2.md`.
-Durée totale : 9 min 35.
+Générées depuis les notes de `presentation.tex`. Ancienne version : `notes_orales_v2.md`.
+Durée totale : 9 min 35, transitions comprises.
 
 ## Titre
 
 10 s. Vraie image de test. Plan : la méthode, puis nos créatures.
+
+**Transition :** « Commençons par l'idée du papier. »
 
 ## 1. Une méthode générale, un modèle par tâche
 
@@ -17,6 +19,8 @@ Durée totale : 9 min 35.
 - 400 images pour les façades
 - Notre travail : données, comparaisons, analyse de G et D ; code des auteurs
 
+**Transition :** « Avant de répondre, voyons comment marche la méthode. »
+
 ## 2. Deux réseaux qui s'affrontent
 
 55 s.
@@ -24,6 +28,8 @@ Durée totale : 9 min 35.
 - D conditionnel : crédible pour ce contour
 - U-Net : les skips transmettent les détails
 - PatchGAN : zones de 70×70, pas l'image entière
+
+**Transition :** « Les deux réseaux s'entraînent l'un contre l'autre. Mais qu'est-ce qu'on leur demande exactement ? »
 
 ## 3. L1 donne la structure, le GAN les détails
 
@@ -33,6 +39,8 @@ Durée totale : 9 min 35.
 - Pas de séparation explicite : le modèle y pousse
 - Hasard : seulement le dropout (annexe diversité)
 
+**Transition :** « Voilà pour la méthode. Maintenant, on l'applique à nos données. »
+
 ## 4. Du contour à la créature
 
 45 s.
@@ -41,6 +49,8 @@ Durée totale : 9 min 35.
 - Environ 37 000 itérations par modèle
 - LPIPS : distance perçue ; ΔE : erreur de couleur ; saturation : vif ou terne
 - Split au hasard, par sprite. 30 des 41 ont une forme de la même famille dans le train
+
+**Transition :** « On a peu d'images. Faut-il partir d'un modèle déjà entraîné, ou de zéro ? »
 
 ## 5. Repartir de zéro marche mieux
 
@@ -52,6 +62,8 @@ Durée totale : 9 min 35.
 - Images : modèles à 371 images. Courbe : moyenne et IC à 95 % entre 41 images, un entraînement par point
 - Courbe de couleur en annexe
 
+**Transition :** « On garde donc les modèles entraînés de zéro. Reste à comparer les pertes. »
+
 ## 6. cGAN : des couleurs vives, mais pas les bonnes
 
 60 s.
@@ -60,6 +72,8 @@ Durée totale : 9 min 35.
 - Écart L1 / L1 + cGAN petit, un seul entraînement par perte : ne pas classer
 - Exemples : médian et difficile. Moyennes sur 41 images. Orange : loin de la saturation cible
 
+**Transition :** « La forme est bonne, la couleur non. On a donc ouvert G pour voir par où passe chacune. »
+
 ## 7. Les traits passent par les skips, la couleur par le fond
 
 55 s.
@@ -67,6 +81,8 @@ Durée totale : 9 min 35.
 - Sans le skip à 32 px : les traits se brouillent, les couleurs restent
 - Sans le fond (16 px et moins) : les traits restent, les couleurs partent
 - Mesures sur 41 images en annexe. Occlusion : G colorie localement (annexe)
+
+**Transition :** « Voilà pour G. Mais D devrait corriger les mauvaises couleurs : est-ce qu'il les voit ? »
 
 ## 8. D punit le terne, pas la mauvaise couleur
 
@@ -77,6 +93,8 @@ Durée totale : 9 min 35.
 - Donc D pousse vers le vif, pas vers la bonne couleur
 - Un seul modèle testé
 
+**Transition :** « On a vu nos résultats et l'intérieur du modèle. Est-ce que ça confirme le papier ? »
+
 ## 9. Comme le papier, ou pas ?
 
 45 s.
@@ -86,6 +104,8 @@ Durée totale : 9 min 35.
 - Diversité : ΔE≤  2,7 entre tirages
 - Prudence : mesures différentes ; les nôtres comparent à une seule cible, ce qui avantage L1
 
+**Transition :** « Deux points restent ouverts : l'écart entre les pertes, et la couleur. D'où nos pistes. »
+
 ## 10. Pistes d'amélioration
 
 45 s.
@@ -94,6 +114,8 @@ Durée totale : 9 min 35.
 - Zones : 1, 16, 70, 286 px. Papier (Cityscapes) : 16 et 70 devant 1 et 286. Nous : 70 seulement
 - Couleur : le contour ne la donne pas ; ajouter quelques indices en entrée
 
+**Transition :** « Ces tests restent à faire. Voici ce qu'on peut déjà retenir. »
+
 ## 11. À retenir
 
 50 s.
@@ -101,3 +123,5 @@ Durée totale : 9 min 35.
 - Poire : le contour ne dit pas si elle est verte ou orange
 - Autres limites : contours HED, pas de vrais dessins ; nos mesures pénalisent une autre couleur plausible
 - Split : formes d'une même famille dans train et test
+
+**Transition :** « Merci. Nous sommes prêts pour vos questions. »

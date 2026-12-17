@@ -25,7 +25,11 @@
 \setbeamertemplate{bibliography item}{}
 \setbeamersize{text margin left=6mm,text margin right=6mm}
 \setbeamerfont{frametitle}{size=\Large}
-\setbeamertemplate{footline}{\hfill{\usebeamercolor[fg]{structure}\footnotesize\insertframenumber/\inserttotalframenumber}\hspace*{4mm}\vskip2mm}
+\setbeamerfont{note page}{size=\footnotesize}
+% \suite{question} : fil conducteur, affiché en bas à gauche de la slide et annonçant la suivante ; \transition{phrase} : à dire, dans les notes
+\newcommand{\lasuite}{}\newcommand{\suite}[1]{\gdef\lasuite{$\rightarrow$\ \textbf{#1}}}
+\newcommand{\transition}[1]{\par\medskip\textbf{Transition :} \emph{#1}}
+\setbeamertemplate{footline}{\hspace*{6mm}{\usebeamercolor[fg]{structure}\small\lasuite\hfill\footnotesize\insertframenumber/\inserttotalframenumber}\hspace*{4mm}\vskip2mm\gdef\lasuite{}}
 \definecolor{filet}{HTML}{C9CCD0}\definecolor{vertoui}{HTML}{006400}\definecolor{orangepart}{HTML}{B4480F}\definecolor{rougenon}{HTML}{B00000}
 \newcommand{\src}[1]{{\color{black!65}\footnotesize #1}}
 \newcommand{\dn}{\,$\downarrow$}\newcommand{\hausse}{\,$\uparrow$}
@@ -47,11 +51,13 @@
 
 \begin{frame}[plain,noframenumbering]
   \titlepage
-  \note{10 s. Vraie image de test. Plan : la méthode, puis nos créatures.}
+  \note{10 s. Vraie image de test. Plan : la méthode, puis nos créatures.
+  \transition{Commençons par l'idée du papier.}}
 \end{frame}
 
 % ================= 1 =================
 \begin{frame}{Une méthode générale, un modèle par tâche}
+  \suite{Comment ça marche ?}
   \centering
   \includegraphics[width=0.99\textwidth]{papier_fig1.png}\par
   \vspace{1.5mm}
@@ -64,11 +70,13 @@
       \item Même architecture, même perte ; on ré-entraîne pour chaque tâche
       \item 400 images pour les façades
       \item Notre travail : données, comparaisons, analyse de $G$ et $D$ ; code des auteurs
-    \end{itemize}}
+    \end{itemize}
+    \transition{Avant de répondre, voyons comment marche la méthode.}}
 \end{frame}
 
 % ================= 2 =================
 \begin{frame}{Deux réseaux qui s'affrontent}
+  \suite{Que doivent-ils apprendre ?}
   \centering
   \begin{tikzpicture}[font=\normalsize,>={Stealth[length=2.6mm]},im/.style={inner sep=0},line width=0.9pt]
     \colorlet{b}{structure.fg!70}
@@ -105,11 +113,13 @@
       \item $D$ conditionnel : crédible \emph{pour ce contour}
       \item U-Net : les skips transmettent les détails
       \item PatchGAN : zones de $70\times70$, pas l'image entière
-    \end{itemize}}
+    \end{itemize}
+    \transition{Les deux réseaux s'entraînent l'un contre l'autre. Mais qu'est-ce qu'on leur demande exactement ?}}
 \end{frame}
 
 % ================= 3 =================
 \begin{frame}{L1 donne la structure, le GAN les détails}
+  \suite{Et sur nos créatures ?}
   \centering
   {\large$\displaystyle G^{*}=\arg\min_G\max_D\ \mathcal L_{cGAN}(G,D)+\lambda\,\mathcal L_{L1}(G)\qquad\lambda=100$}\par
   \vspace{2.5mm}
@@ -124,11 +134,13 @@
       \item cGAN : sanctionne ce qui n'est pas crédible
       \item Pas de séparation explicite : le modèle y pousse
       \item Hasard : seulement le dropout (annexe diversité)
-    \end{itemize}}
+    \end{itemize}
+    \transition{Voilà pour la méthode. Maintenant, on l'applique à nos données.}}
 \end{frame}
 
 % ================= 4 =================
 \begin{frame}{Du contour à la créature}
+  \suite{De zéro, ou d'un modèle existant ?}
   \centering
   \begin{tikzpicture}[font=\large,>={Stealth[length=3mm]},im/.style={inner sep=0}]
     \node[im] (s) at (0,0) {\vig{38mm}{ex_corvix_target.pdf}};
@@ -147,11 +159,13 @@
       \item Environ 37\,000 itérations par modèle
       \item LPIPS : distance perçue ; $\Delta E$ : erreur de couleur ; saturation : vif ou terne
       \item Split au hasard, par sprite. 30 des 41 ont une forme de la même famille dans le train
-    \end{itemize}}
+    \end{itemize}
+    \transition{On a peu d'images. Faut-il partir d'un modèle déjà entraîné, ou de zéro ?}}
 \end{frame}
 
 % ================= 5 =================
 \begin{frame}{Repartir de zéro marche mieux}
+  \suite{Quelle perte choisir ?}
   \begin{columns}[c]
     \begin{column}{0.685\textwidth}\centering
       \includegraphics[width=\textwidth]{g_transfert.pdf}
@@ -168,11 +182,13 @@
       \item Hypothèse, non testée : chaussures trop loin de nos créatures
       \item Images : modèles à 371 images. Courbe : moyenne et IC à 95\,\% entre 41 images, un entraînement par point
       \item Courbe de couleur en annexe
-    \end{itemize}}
+    \end{itemize}
+    \transition{On garde donc les modèles entraînés de zéro. Reste à comparer les pertes.}}
 \end{frame}
 
 % ================= 6 =================
 \begin{frame}{cGAN : des couleurs vives, mais pas les bonnes}
+  \suite{Où passent la forme et la couleur ?}
   \centering
   \includegraphics[height=71mm]{g_pertes.pdf}
   \note{60 s.
@@ -181,11 +197,13 @@
       \item L1 + cGAN : proche de L1 seule, et aussi terne (0,39 et 0,40)
       \item Écart L1 / L1 + cGAN petit, un seul entraînement par perte : ne pas classer
       \item Exemples : médian et difficile. Moyennes sur 41 images. Orange : loin de la saturation cible
-    \end{itemize}}
+    \end{itemize}
+    \transition{La forme est bonne, la couleur non. On a donc ouvert G pour voir par où passe chacune.}}
 \end{frame}
 
 % ================= 7 =================
 \begin{frame}{Les traits passent par les skips, la couleur par le fond}
+  \suite{Et $D$, que regarde-t-il ?}
   \centering
   \includegraphics[height=71mm]{g_unet.pdf}
   \note{55 s.
@@ -194,11 +212,13 @@
       \item Sans le skip à 32 px : les traits se brouillent, les couleurs restent
       \item Sans le fond (16 px et moins) : les traits restent, les couleurs partent
       \item Mesures sur 41 images en annexe. Occlusion : $G$ colorie localement (annexe)
-    \end{itemize}}
+    \end{itemize}
+    \transition{Voilà pour G. Mais D devrait corriger les mauvaises couleurs : est-ce qu'il les voit ?}}
 \end{frame}
 
 % ================= 8 =================
 \begin{frame}{$D$ punit le terne, pas la mauvaise couleur}
+  \suite{Retrouve-t-on le papier ?}
   \centering\vspace{2mm}
   \includegraphics[width=0.985\textwidth]{g_scores_D.pdf}
   \note{45 s.
@@ -208,12 +228,14 @@
       \item Couleurs ternies : score négatif
       \item Donc $D$ pousse vers le vif, pas vers la bonne couleur
       \item Un seul modèle testé
-    \end{itemize}}
+    \end{itemize}
+    \transition{On a vu nos résultats et l'intérieur du modèle. Est-ce que ça confirme le papier ?}}
 \end{frame}
 
 % ================= 9 =================
 \newcommand{\marque}[3]{\tikz[baseline=-1mm]{\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=9.5mm,font=\Large\bfseries]{#2};}\ {\color{#1}\large\textbf{#3}}}
 \begin{frame}{Comme le papier, ou pas ?}
+  \suite{Comment aller plus loin ?}
   \centering\Large\renewcommand{\arraystretch}{1.75}
   \begin{tabular}{@{}l@{\hspace{9mm}}l@{\hspace{9mm}}l@{}}
     \textbf{Données} & \marque{vertoui}{\checkmark}{oui} & Peu d'images suffisent\\
@@ -228,11 +250,13 @@
       \item Couleurs : papier, le cGAN rapproche des vraies couleurs ; nous, 0,48 (cGAN), 0,39 (L1 + cGAN), cible 0,47
       \item Diversité : $\Delta E\leq$ 2,7 entre tirages
       \item \textbf{Prudence} : mesures différentes ; les nôtres comparent à une seule cible, ce qui avantage L1
-    \end{itemize}}
+    \end{itemize}
+    \transition{Deux points restent ouverts : l'écart entre les pertes, et la couleur. D'où nos pistes.}}
 \end{frame}
 
 % ================= 10 =================
 \begin{frame}{Pistes d'amélioration}
+  \suite{Que retenir ?}
   \centering
   \includegraphics[width=0.985\textwidth]{g_zones_D.pdf}\par
   \vspace{2mm}
@@ -248,7 +272,8 @@
       \item Graines : un seul entraînement par modèle aujourd'hui
       \item Zones : 1, 16, 70, 286 px. Papier (Cityscapes) : 16 et 70 devant 1 et 286. Nous : 70 seulement
       \item Couleur : le contour ne la donne pas ; ajouter quelques indices en entrée
-    \end{itemize}}
+    \end{itemize}
+    \transition{Ces tests restent à faire. Voici ce qu'on peut déjà retenir.}}
 \end{frame}
 
 % ================= 11 =================
@@ -274,7 +299,8 @@
       \item Poire : le contour ne dit pas si elle est verte ou orange
       \item Autres limites : contours HED, pas de vrais dessins ; nos mesures pénalisent une autre couleur plausible
       \item Split : formes d'une même famille dans train et test
-    \end{itemize}}
+    \end{itemize}
+    \transition{Merci. Nous sommes prêts pour vos questions.}}
 \end{frame}
 
 % =========================== ANNEXES ===========================
