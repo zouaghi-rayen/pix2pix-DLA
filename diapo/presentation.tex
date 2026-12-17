@@ -1,7 +1,7 @@
 % Présentation, 10 min, 16:9. Compiler :  latexmk -pdf presentation.tex
 % Figures : python scripts/slides_figures_169.py (slides 6 à 15) et python scripts/slides_figures.py (annexes), depuis la racine du repo.
 % Notes orales en mots-clés dans \note{} : presentation_notes.pdf les affiche (\setbeameroption{show notes}).
-% Versions précédentes : presentation_v1.tex à presentation_v4.tex.
+% Versions précédentes : presentation_v1.tex à presentation_v7.tex.
 \documentclass[aspectratio=169,12pt]{beamer}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -27,7 +27,17 @@
 % \suite{question} : fil conducteur, affiché en bas à gauche de la slide et annonçant la suivante ; \transition{phrase} : à dire, dans les notes
 \newcommand{\lasuite}{}\newcommand{\suite}[1]{\gdef\lasuite{$\rightarrow$\ \textbf{#1}}}
 \newcommand{\transition}[1]{\par\medskip\textbf{Transition :} \emph{#1}}
-\setbeamertemplate{footline}{\hspace*{6mm}{\usebeamercolor[fg]{structure}\small\lasuite\hfill\footnotesize\insertframenumber/\inserttotalframenumber}\hspace*{4mm}\vskip2mm\gdef\lasuite{}}
+\setbeamertemplate{footline}{\hspace*{6mm}{\usebeamercolor[fg]{structure}\small\lasuite\hfill\footnotesize\hyperlink{sommaire}{\insertframenumber/\inserttotalframenumber}}\hspace*{4mm}\vskip2mm\gdef\lasuite{}}
+% bandeau : sommaire permanent en haut de chaque slide ; partie en cours en clair, chaque onglet est cliquable ; le numéro de slide ramène au sommaire
+\newcommand{\encours}{\value{section}}
+\newcommand{\onglet}[3]{\ifnum\encours=#1\relax
+    \hyperlink{partie#1}{\setlength{\fboxsep}{0pt}\colorbox{structure.fg}{\makebox[0.25\paperwidth]{\rule[-1.6mm]{0pt}{5mm}\color{white}\bfseries #2. #3}}}\else
+    \hyperlink{partie#1}{\makebox[0.25\paperwidth]{\rule[-1.6mm]{0pt}{5mm}\color{white!62!structure.fg}#2. #3}}\fi}
+\setbeamertemplate{headline}{{\setlength{\fboxsep}{0pt}\fontsize{7.6}{8}\selectfont
+  \colorbox{structure.fg!55!black}{\makebox[\paperwidth][l]{\onglet{1}{1}{Une méthode générale}\onglet{2}{2}{Adaptation au pixel art}\onglet{3}{3}{Comprendre le modèle}\onglet{4}{4}{Limites et enseignements}}}}}
+\setbeamertemplate{frametitle}{\nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=6mm,dp=2.2mm,leftskip=3mm]{frametitle}\usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
+% sommaire : style du cours, numéro blanc dans un carré bleu
+\setbeamertemplate{section in toc}{\hspace*{4mm}{\setlength{\fboxsep}{0pt}\colorbox{structure.fg}{\makebox[5.4mm]{\rule[-1.5mm]{0pt}{5.4mm}\color{white}\normalsize\inserttocsectionnumber}}}\hspace{3mm}{\large\inserttocsection}\par}
 \definecolor{filet}{HTML}{C9CCD0}\definecolor{vertoui}{HTML}{006400}\definecolor{orangepart}{HTML}{B4480F}\definecolor{rougenon}{HTML}{B00000}
 \newcommand{\src}[1]{{\color{black!65}\footnotesize #1}}
 \newcommand{\dn}{\,$\downarrow$}\newcommand{\hausse}{\,$\uparrow$}
@@ -54,8 +64,19 @@
   \note{5 s. Bonjour. Nous présentons Pix2Pix, et ce qu'il donne sur des sprites de jeu vidéo.}
 \end{frame}
 
+\begin{frame}[plain,noframenumbering,label=sommaire]{Notre démarche}
+  \tableofcontents[hideallsubsections]
+  \note{15 s.
+    \begin{itemize}
+      \item Quatre étapes : comprendre la méthode, l'adapter à notre domaine, regarder comment le modèle travaille, puis voir ses limites
+    \end{itemize}
+    \transition{Le bandeau en haut montre où nous en sommes. Première étape : la méthode des auteurs.}}
+\end{frame}
+
+\section[Une méthode générale]{Pix2Pix : une méthode générale de traduction d'images}
+\subsection{Problématique et architecture}
 % ================= 1 =================
-\begin{frame}{Une méthode générale, un modèle par tâche}
+\begin{frame}[label=partie1]{Une méthode générale, un modèle par tâche}
   \suite{Que contient cette méthode ?}
   \centering
   \includegraphics[width=0.99\textwidth]{papier_fig1.png}\par
@@ -114,6 +135,7 @@
     \transition{Il reste à dire à $G$ ce qu'est une bonne sortie.}}
 \end{frame}
 
+\subsection{Fonctions de perte}
 % ================= 3 =================
 \begin{frame}{L1 donne la structure, le cGAN les détails}
   \suite{Et loin des photographies ?}
@@ -131,11 +153,13 @@
       \item Le cGAN pénalise ce qui ne ressemble pas à une vraie image pour cette entrée
       \item Les auteurs additionnent les deux, avec $\lambda=100$
     \end{itemize}
-    \transition{Cette recette est testée surtout sur des photographies. Fonctionne-t-elle sur des images très différentes ?}}
+    \transition{Deuxième étape : l'adaptation. La méthode est testée surtout sur des photographies. Fonctionne-t-elle sur du pixel art ?}}
 \end{frame}
 
+\section{Adaptation au pixel art}
+\subsection{Dataset et protocole d'évaluation}
 % ================= 4 =================
-\begin{frame}{Du contour à la créature}
+\begin{frame}[label=partie2]{Du contour à la créature}
   \suite{Comment juger le résultat ?}
   \centering
   \begin{tikzpicture}[font=\large,>={Stealth[length=3mm]},im/.style={inner sep=0}]
@@ -183,6 +207,7 @@
     \transition{Première question : vaut-il mieux réutiliser un modèle déjà entraîné, ou apprendre directement notre domaine ?}}
 \end{frame}
 
+\subsection{Fine-tuning et quantité de données}
 % ================= 6 =================
 \begin{frame}{De zéro dépasse l'affinage dans nos configurations}
   \suite{Les deux pertes sont-elles utiles ?}
@@ -205,11 +230,12 @@
     \transition{Le modèle s'adapte à notre domaine. Mais a-t-on vraiment besoin des deux termes de la perte ?}}
 \end{frame}
 
+\subsection{Influence des fonctions de perte et dynamique d'apprentissage}
 % ================= 7 =================
 \begin{frame}{cGAN : plus vif, mais plus loin de la cible}
   \suite{Que se passe-t-il pendant l'entraînement ?}
   \centering
-  \includegraphics[height=64mm]{g_pertes.pdf}
+  \includegraphics[height=61.5mm]{g_pertes.pdf}
   \par\vspace{-0.5mm}\src{Moyennes sur 41 images, un entraînement par perte. Plausibilité : non mesurée}
   \note{45 s.
     \begin{itemize}
@@ -222,7 +248,7 @@
 
 % ================= 8 =================
 \begin{frame}{Des dynamiques adversariales différentes selon la perte}
-  \suite{Comment $G$ garde-t-il la forme ?}
+  \suite{Que se passe-t-il dans le modèle ?}
   \centering
   \includegraphics[width=0.93\textwidth]{g_courbes_pertes.pdf}\par
   \vspace{-1mm}
@@ -241,14 +267,16 @@
       \noteI cette perte se mesure contre un $D$ qui progresse aussi. Ce n'est pas une note de qualité
       \noteL un seul entraînement par perte. On n'a pas montré que L1 stabilise les GAN
     \end{itemize}
-    \transition{Les pertes ne disent pas comment $G$ garde la forme. On regarde donc à l'intérieur.}}
+    \transition{Troisième étape. On sait ce que donne le modèle, pas comment il travaille. On regarde à l'intérieur, en commençant par $G$.}}
 \end{frame}
 
+\section[Comprendre le modèle]{Comprendre le modèle entraîné}
+\subsection{Générateur : skip connections et occlusion}
 % ================= 9 =================
-\begin{frame}{Forme et couleur : des niveaux du U-Net différents}
+\begin{frame}[label=partie3]{Forme et couleur : des niveaux du U-Net différents}
   \suite{Quelles parties du contour comptent ?}
   \centering
-  \includegraphics[height=64mm]{g_unet.pdf}
+  \includegraphics[height=61.5mm]{g_unet.pdf}
   \par\vspace{-0.5mm}\src{Cartes d'activation de $32\times32$, ou de $16\times16$ et moins, remplacées par leur moyenne}
   \note{45 s.
     \begin{itemize}
@@ -283,6 +311,7 @@
     \transition{On a vu ce que $G$ utilise. Et $D$, à quoi est-il sensible quand il juge une image ?}}
 \end{frame}
 
+\subsection{Discriminateur : sensibilité aux couleurs}
 % ================= 11 =================
 \begin{frame}{$D$ : plus sensible à la désaturation qu'aux teintes testées}
   \suite{Plusieurs couleurs pour un même contour ?}
@@ -295,11 +324,13 @@
       \noteI ce $D$ accepte d'autres teintes. C'est cohérent, car une autre teinte peut être plausible
       \noteL ces scores sont ceux du $D$ de L1 + cGAN. Dans nos deux autres modèles testés, la teinte compte aussi, mais toujours moins que la désaturation
     \end{itemize}
-    \transition{Si plusieurs teintes sont acceptables, le modèle devrait pouvoir en proposer plusieurs. Le fait-il ?}}
+    \transition{Si plusieurs teintes sont acceptables, le modèle devrait pouvoir en proposer plusieurs. Dernière étape : les limites.}}
 \end{frame}
 
+\section{Limites et enseignements}
+\subsection{Diversité des générations malgré le dropout}
 % ================= 12 =================
-\begin{frame}{Malgré le dropout, des sorties très proches}
+\begin{frame}[label=partie4]{Malgré le dropout, des sorties très proches}
   \suite{Que retrouve-t-on du papier ?}
   \begin{columns}[c]
     \begin{column}{0.665\textwidth}\centering
@@ -321,6 +352,7 @@
     \transition{Les auteurs avaient déjà noté cette faible variété. Que retrouve-t-on d'autre du papier ?}}
 \end{frame}
 
+\subsection{Comparaison avec le papier original}
 % ================= 13 =================
 \newcommand{\marque}[3]{\tikz[baseline=-1mm]{\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=9.5mm,font=\Large\bfseries]{#2};}\ {\color{#1}\large\textbf{#3}}}
 \begin{frame}{Par rapport au papier}
@@ -342,6 +374,7 @@
     \transition{Deux questions restent ouvertes : la part du hasard, et le rôle de la zone vue par $D$.}}
 \end{frame}
 
+\subsection{Perspectives et conclusion}
 % ================= 14 =================
 \begin{frame}{Questions ouvertes}
   \suite{Que retenir ?}
@@ -380,19 +413,18 @@
       \end{tabular}
     \end{column}
   \end{columns}
-  \vspace{9mm}
-  \centering{\color{orangepart}\textbf{Limites :} un entraînement par modèle, 412 sprites, une seule cible}
   \note{30 s.
     \begin{itemize}
       \item Réponse à notre question : oui, la forme est respectée avec 371 images. La couleur reste ambiguë
       \item La poire : orange au lieu de verte. Fausse pour nos mesures, mais crédible
-      \noteL pas de jeu de validation, des contours HED, et 30 des 41 créatures de test ont une forme de la même famille dans le train
+      \noteL \textbf{à dire :} un seul entraînement par modèle, donc la part du hasard n'est pas mesurée. Aussi : pas de jeu de validation, des contours HED, et 30 des 41 créatures de test ont une forme de la même famille dans le train
     \end{itemize}
     \transition{Merci. Nous sommes prêts pour vos questions.}}
 \end{frame}
 
 % =========================== ANNEXES ===========================
 \appendix
+\renewcommand{\encours}{0}   % annexes : aucun onglet en clair
 
 \begin{frame}{Annexe : les trois fonctions de perte}
   \begin{align*}

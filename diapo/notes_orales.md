@@ -1,32 +1,45 @@
 # Notes orales (10 min)
 
-Générées depuis les notes de `presentation.tex`. Version précédente : `notes_orales_v4.md`.
+Générées depuis les notes de `presentation.tex`. Version précédente : `notes_orales_v6.md`.
 
-Durée totale : 9 min 25, transitions comprises.
+Durée totale : 9 min 40, transitions comprises.
 
 | Slide | Durée | Fin |
 |---|---|---|
 | Titre | 5 s | 0:05 |
-| 1. Une méthode générale, un modèle par tâche | 30 s | 0:35 |
-| 2. Deux réseaux qui s'affrontent | 45 s | 1:20 |
-| 3. L1 donne la structure, le cGAN les détails | 35 s | 1:55 |
-| 4. Du contour à la créature | 30 s | 2:25 |
-| 5. Trois mesures, une seule cible | 30 s | 2:55 |
-| 6. De zéro dépasse l'affinage dans nos configurations | 45 s | 3:40 |
-| 7. cGAN : plus vif, mais plus loin de la cible | 45 s | 4:25 |
-| 8. Des dynamiques adversariales différentes selon la perte | 35 s | 5:00 |
-| 9. Forme et couleur : des niveaux du U-Net différents | 45 s | 5:45 |
-| 10. L'effet d'un trait effacé diminue avec la distance | 45 s | 6:30 |
-| 11. D : plus sensible à la désaturation qu'aux teintes testées | 40 s | 7:10 |
-| 12. Malgré le dropout, des sorties très proches | 45 s | 7:55 |
-| 13. Par rapport au papier | 40 s | 8:35 |
-| 14. Questions ouvertes | 20 s | 8:55 |
-| 15. À retenir | 30 s | 9:25 |
-
+| Notre démarche | 15 s | 0:20 |
+| **Partie 1 : Pix2Pix : une méthode générale de traduction d'images** | | |
+| 1. Une méthode générale, un modèle par tâche | 30 s | 0:50 |
+| 2. Deux réseaux qui s'affrontent | 45 s | 1:35 |
+| 3. L1 donne la structure, le cGAN les détails | 35 s | 2:10 |
+| **Partie 2 : Adaptation au pixel art** | | |
+| 4. Du contour à la créature | 30 s | 2:40 |
+| 5. Trois mesures, une seule cible | 30 s | 3:10 |
+| 6. De zéro dépasse l'affinage dans nos configurations | 45 s | 3:55 |
+| 7. cGAN : plus vif, mais plus loin de la cible | 45 s | 4:40 |
+| 8. Des dynamiques adversariales différentes selon la perte | 35 s | 5:15 |
+| **Partie 3 : Comprendre le modèle entraîné** | | |
+| 9. Forme et couleur : des niveaux du U-Net différents | 45 s | 6:00 |
+| 10. L'effet d'un trait effacé diminue avec la distance | 45 s | 6:45 |
+| 11. D : plus sensible à la désaturation qu'aux teintes testées | 40 s | 7:25 |
+| **Partie 4 : Limites et enseignements** | | |
+| 12. Malgré le dropout, des sorties très proches | 45 s | 8:10 |
+| 13. Par rapport au papier | 40 s | 8:50 |
+| 14. Questions ouvertes | 20 s | 9:10 |
+| 15. À retenir | 30 s | 9:40 |
 
 ## Titre
 
 5 s. Bonjour. Nous présentons Pix2Pix, et ce qu'il donne sur des sprites de jeu vidéo.
+
+## Notre démarche
+
+15 s.
+- Quatre étapes : comprendre la méthode, l'adapter à notre domaine, regarder comment le modèle travaille, puis voir ses limites
+
+**Transition :** « Le bandeau en haut montre où nous en sommes. Première étape : la méthode des auteurs. »
+
+# Partie 1 : Pix2Pix : une méthode générale de traduction d'images
 
 ## 1. Une méthode générale, un modèle par tâche
 
@@ -54,7 +67,9 @@ Durée totale : 9 min 25, transitions comprises.
 - Le cGAN pénalise ce qui ne ressemble pas à une vraie image pour cette entrée
 - Les auteurs additionnent les deux, avec λ=100
 
-**Transition :** « Cette recette est testée surtout sur des photographies. Fonctionne-t-elle sur des images très différentes ? »
+**Transition :** « Deuxième étape : l'adaptation. La méthode est testée surtout sur des photographies. Fonctionne-t-elle sur du pixel art ? »
+
+# Partie 2 : Adaptation au pixel art
 
 ## 4. Du contour à la créature
 
@@ -99,7 +114,9 @@ Durée totale : 9 min 25, transitions comprises.
 - **Interprétation :** cette perte se mesure contre un D qui progresse aussi. Ce n'est pas une note de qualité
 - **Limite :** un seul entraînement par perte. On n'a pas montré que L1 stabilise les GAN
 
-**Transition :** « Les pertes ne disent pas comment G garde la forme. On regarde donc à l'intérieur. »
+**Transition :** « Troisième étape. On sait ce que donne le modèle, pas comment il travaille. On regarde à l'intérieur, en commençant par G. »
+
+# Partie 3 : Comprendre le modèle entraîné
 
 ## 9. Forme et couleur : des niveaux du U-Net différents
 
@@ -127,7 +144,9 @@ Durée totale : 9 min 25, transitions comprises.
 - **Interprétation :** ce D accepte d'autres teintes. C'est cohérent, car une autre teinte peut être plausible
 - **Limite :** ces scores sont ceux du D de L1 + cGAN. Dans nos deux autres modèles testés, la teinte compte aussi, mais toujours moins que la désaturation
 
-**Transition :** « Si plusieurs teintes sont acceptables, le modèle devrait pouvoir en proposer plusieurs. Le fait-il ? »
+**Transition :** « Si plusieurs teintes sont acceptables, le modèle devrait pouvoir en proposer plusieurs. Dernière étape : les limites. »
+
+# Partie 4 : Limites et enseignements
 
 ## 12. Malgré le dropout, des sorties très proches
 
@@ -163,6 +182,6 @@ Durée totale : 9 min 25, transitions comprises.
 30 s.
 - Réponse à notre question : oui, la forme est respectée avec 371 images. La couleur reste ambiguë
 - La poire : orange au lieu de verte. Fausse pour nos mesures, mais crédible
-- **Limite :** pas de jeu de validation, des contours HED, et 30 des 41 créatures de test ont une forme de la même famille dans le train
+- **Limite :** à dire : un seul entraînement par modèle, donc la part du hasard n'est pas mesurée. Aussi : pas de jeu de validation, des contours HED, et 30 des 41 créatures de test ont une forme de la même famille dans le train
 
 **Transition :** « Merci. Nous sommes prêts pour vos questions. »
