@@ -143,6 +143,8 @@ def control_fill(args, names, X, Y):
 
 
 def write(path, rows):
+    if not rows:
+        return                              # ex. --runs ..._L1 seul : pas de mesure sur D
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
