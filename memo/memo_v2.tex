@@ -3,7 +3,7 @@
 \documentclass[submission,shortpaper]{pai2r}
 \usepackage{float}   % [H] : garde les tableaux a leur place
 
-\title{Pix2Pix: A Critical Review of Image-to-Image Translation with Conditional Adversarial Networks}
+\title{Pix2Pix: A Review of Image-to-Image Translation with Conditional Adversarial Networks}
 \author{Ali Ikched, Prénom Nom, Prénom Nom}   % TODO : noms du groupe
 \volume{2026--2027}
 \issue{1}{Advanced Deep Learning}
@@ -17,23 +17,24 @@
 \maketitle
 
 \begin{paiabstract}
-Isola et al.~\cite{isola} investigate a common framework for supervised image-to-image translation. Pix2Pix combines a U-Net generator, a conditional patch-based discriminator (PatchGAN), and adversarial and L1 reconstruction losses. Experiments show improvements in visual sharpness and semantic recognizability on several synthesis tasks. However, the model remains nearly deterministic, requires paired training data, and does not consistently outperform task-specific or reconstruction-only alternatives. This review examines the method, experimental evidence and limitations.
+Isola et al.~\cite{isola} study a common framework for supervised image-to-image translation. Pix2Pix combines a U-Net generator, a conditional patch-based discriminator (PatchGAN), an adversarial loss and an L1 reconstruction loss. In several tasks, the generated images are sharper and easier to recognize. However, the model gives almost the same output each time and needs paired training data. It is not always better than specialized methods or than reconstruction alone. This review examines the method, the experiments and the limitations.
+% TODO EQUIPE (1 phrase) : meme architecture et meme objectif pour toutes les taches, mais un modele entraine separement pour chaque tache.
 \end{paiabstract}
 \keywords{image-to-image translation, conditional GAN, U-Net, PatchGAN, adversarial learning, supervised learning.}
 
 \section{Introduction}
-Image-to-image translation maps one visual representation of a scene to another, such as a semantic label map to a photograph or a grayscale image to a color image. Although these tasks share a pixel-to-pixel formulation, conventional approaches often rely on application-specific architectures or loss functions. Pixel-wise regression can produce blurred or desaturated predictions when multiple outputs are plausible: squared error favors a conditional mean, whereas absolute error favors a conditional median.
+Image-to-image translation turns one visual representation of a scene into another. For example, it turns a semantic label map into a photograph, or a grayscale image into a color image. These tasks all map pixels to pixels, but usual approaches often need a specific architecture or loss for each application. Pixel-wise regression can give blurred or dull colors when several outputs are possible. The squared error favors the conditional mean, and the absolute error favors the conditional median.
 
-Pix2Pix addresses this problem through a learned adversarial loss, intended to capture statistical properties of realistic outputs without specifying them manually. Realism alone is insufficient, however: a realistic photograph may not correspond to the conditioning image. The discriminator is therefore conditioned on the input, and a reconstruction term encourages agreement with the paired target. The central claim is the reuse of a common framework across tasks, not the ability of a single trained model to solve previously unseen tasks.
+Pix2Pix addresses this problem with a learned adversarial loss. This loss should capture what makes an output realistic, without defining it by hand. However, realism alone is not enough: a realistic photograph may not match the input image. The discriminator therefore also sees the input, and a reconstruction term pushes the output toward the paired target. The central claim is the reuse of a common framework across tasks.
 
 \section{Related Work}
-Generative adversarial networks (GANs)~\cite{gan} learn a generator through competition with a discriminator that distinguishes real samples from generated samples. Conditional GANs~\cite{cgan} extend this framework by conditioning generation on additional information. Before Pix2Pix, image-conditioned adversarial models had already been investigated for tasks such as future-frame prediction and product-photo generation. Other image translation approaches used an unconditioned discriminator together with reconstruction losses to enforce input-output correspondence \cite[Sec.~2]{isola}.
+In generative adversarial networks (GANs)~\cite{gan}, a generator learns by competing with a discriminator that separates real samples from generated ones. Conditional GANs~\cite{cgan} also give extra information to the model to guide the generation. Before Pix2Pix, image-conditioned GANs already existed, for example to predict future frames or to generate product photos. Other methods used an unconditional discriminator and relied on a reconstruction loss to link output and input \cite[Sec.~2]{isola}.
 
-Structured image losses, including structural similarity, feature matching and models of local pixel dependencies, also predate Pix2Pix. The generator and discriminator architectures are adapted from DCGAN~\cite{dcgan}. The generator follows U-Net~\cite{unet}, while the local discriminator is related to the Markovian texture synthesis approach of Li and Wand~\cite{liwand}. Pix2Pix evaluates the combination of these existing principles across multiple translation tasks.
+Structured image losses also existed before Pix2Pix, such as structural similarity, feature matching and conditional random fields. Both networks are adapted from DCGAN~\cite{dcgan}. The generator follows U-Net~\cite{unet}, and the local discriminator is close to the texture synthesis method of Li and Wand~\cite{liwand}. Pix2Pix tests the combination of these existing ideas on many translation tasks.
 
 \section{Methodology}
 \subsection{Learning objective}
-Given paired images $(x, y)$ and an optional noise variable $z$, the generator produces $G(x,z)$. The discriminator observes either the real pair $(x,y)$ or the generated pair $(x,G(x,z))$. The conditional adversarial objective is:
+Given paired images $(x, y)$ and a noise variable $z$, the generator produces $G(x,z)$. The discriminator sees either the real pair $(x,y)$ or the generated pair $(x,G(x,z))$. The conditional adversarial objective is:
 \begin{equation}
 \begin{split}
   \mathcal{L}_{cGAN}(G,D) ={}& \mathbb{E}_{x,y}[\log D(x,y)] \\
@@ -44,30 +45,43 @@ The L1 reconstruction objective is:
 \begin{equation}
   \mathcal{L}_{L1}(G) = \mathbb{E}_{x,y,z}[\lVert y - G(x,z)\rVert_1].
 \end{equation}
-The final minimax formulation is:
+The final objective is:
 \begin{equation}
   G^{*} = \arg\min_{G}\max_{D}\,[\mathcal{L}_{cGAN}(G,D) + \lambda\,\mathcal{L}_{L1}(G)].
 \end{equation}
-The experiments combining both terms use $\lambda = 100$. L1 encourages agreement with the target, while the adversarial term penalizes unrealistic local structures and input-output inconsistencies detected by the discriminator. An unconditional discriminator is also evaluated to isolate the effect of conditioning \cite[Secs.~3.1 and 4.2]{isola}.
+The experiments with both terms use $\lambda = 100$. L1 pushes the output toward the target. The adversarial term penalizes unrealistic local structures and outputs that do not match the input. The authors also test an unconditional discriminator to measure the effect of conditioning \cite[Secs.~3.1 and 4.2]{isola}.
+
+In practice, $z$ is provided only by dropout, which is kept at training and at inference. The authors first tried Gaussian noise as an extra input, but the generator learned to ignore it. Even with dropout, the outputs change only slightly \cite[Sec.~3.1]{isola}.
 
 \subsection{Network architectures}
-The U-Net generator is an encoder-decoder with skip connections between mirrored layers. Features from the encoder are concatenated with decoder activations at corresponding spatial resolutions. These connections bypass the bottleneck and preserve spatial information, such as object positions and contours, that is shared between the input and target. The architectural choice is motivated by the approximate spatial alignment of many translation tasks.
+The U-Net generator is an encoder-decoder with skip connections between mirrored layers. At each resolution, the encoder features are concatenated with the decoder features. These connections bypass the bottleneck. They keep spatial information that input and target share, such as object positions and contours. This choice is motivated by the fact that input and output are roughly aligned in many tasks.
 
-The PatchGAN discriminator classifies local $N \times N$ receptive fields rather than producing a single image-level judgment directly. It is applied convolutionally across the input-output pair, and its responses are aggregated across spatial locations. A $70 \times 70$ receptive field is used by default. This design aims to model local image statistics and high-frequency details while relying on L1 to constrain the overall reconstruction. The separation is an inductive bias rather than an explicit frequency decomposition \cite[Sec.~3.2]{isola}.
+The PatchGAN discriminator classifies local $N \times N$ patches instead of directly giving one decision for the whole image. It is applied as a convolution over the input-output pair, and its responses are averaged. The images are $256 \times 256$ pixels, and the default receptive field (the area of the image seen by one output of the discriminator) is $70 \times 70$. This design aims to model local statistics and high-frequency details, while L1 constrains the overall reconstruction \cite[Sec.~3.2]{isola}. In pix2pix, we don't explicitly separate the low and high frequencies of the image. The model's design encourages this split: L1 mostly handles the global structure, while the PatchGAN, since it only looks at small patches, mostly handles local details.
 
 \subsection{Optimization and inference}
-Training alternates one discriminator update with one generator update. Adam is used with a learning rate of 0.0002, $\beta_1 = 0.5$ and $\beta_2 = 0.999$. The generator uses the non-saturating adversarial objective, maximizing $\log D(x,G(x,z))$ instead of minimizing $\log(1 - D(x,G(x,z)))$. The discriminator objective is divided by two during its update. The authors retain dropout at inference and compute batch-normalization statistics from the current test batch rather than from accumulated training statistics. Batch sizes range from 1 to 10 across experiments \cite[Sec.~3.3]{isola}.
+Training alternates one update of the discriminator with one update of the generator. Adam is used with a learning rate of 0.0002, $\beta_1 = 0.5$ and $\beta_2 = 0.999$. The generator maximizes $\log D(x,G(x,z))$ instead of minimizing $\log(1 - D(x,G(x,z)))$. The discriminator objective is divided by two during its update. At inference, the authors keep dropout. They also compute batch-normalization statistics on the test batch, not on the training data. Batch sizes go from 1 to 10 depending on the experiment \cite[Sec.~3.3]{isola}.
+% TODO EQUIPE (2-3 phrases) :
+%  - diviser la loss de D par 2 sert a ralentir D par rapport a G \cite[Sec.~3.3]{isola}
+%  - avec Adam, l'effet est faible : multiplier les gradients par une constante se compense presque entierement dans la mise a jour (notre remarque)
+%  - beta1 = 0.5 vient de DCGAN~\cite{dcgan} : 0.9 rendait l'entrainement instable (verifie dans DCGAN, Sec. 4 ; l'article pix2pix ne le dit pas lui-meme)
+%  ATTENTION : la Sec. 8, "Optimization choices", dit deja presque la meme chose. Une fois ces phrases ecrites, la raccourcir.
 
 \section{Experimental Setup}
-The evaluation covers semantic labels and street photographs (Cityscapes), architectural labels and facade photographs (CMP Facades), aerial photographs and maps, grayscale-to-color translation (ImageNet), edges and object photographs, day-to-night translation, thermal-to-color translation, and image inpainting. Models are trained separately for each task. Training sets include 2,975 Cityscapes images for label-to-photo synthesis, 400 facade images, 1,096 map/aerial images and approximately 1.2 million ImageNet images for colorization. The paper reports an example training time of less than two hours for facade synthesis on a single Pascal Titan X GPU and inference times well below one second on that GPU \cite[Sec.~4 and Appendix~6.2]{isola}.
+The method is tested on many tasks: semantic labels and street photographs (Cityscapes), building labels and facade photographs (CMP Facades), aerial photographs and maps, colorization (ImageNet), edges and object photographs, day to night, thermal to color, and inpainting (filling in missing parts of an image). One model is trained separately for each task. For facades, 400 training images and less than two hours of training on a single GPU are enough to get decent results.
 
-The FCN-score measures semantic recognizability of synthesized Cityscapes photographs. An FCN-8s segmentation network~\cite{fcn}, trained on real Cityscapes images, predicts semantic labels from the generated photographs. Its predictions are compared with the label maps used as generation inputs. The reported metrics are pixel accuracy (fraction of correctly classified pixels), mean class accuracy (average class-wise recall), and mean class intersection over union (IoU).
+The FCN-score measures whether objects can be recognized in the generated Cityscapes photographs. A segmentation network, FCN-8s~\cite{fcn}, is trained on real images and predicts labels from the generated photographs. Its predictions are compared with the label maps used as input. Three scores are reported: pixel accuracy (share of correct pixels), mean class accuracy (the same, averaged over classes), and mean class intersection over union (IoU, the overlap between predicted and true areas).
 
-The Amazon Mechanical Turk (AMT) perceptual experiments measure how often participants mistake generated images for real ones in a paired comparison. Each image is shown for one second. A session includes 10 practice trials with feedback and 40 evaluation trials without feedback; approximately 50 participants evaluate each algorithm. The chance-level fooling rate is 50\%. In the colorization experiment, real and generated images share the same grayscale input; in the map/aerial experiments, they do not \cite[Sec.~4.1]{isola}.
+The Amazon Mechanical Turk (AMT) tests measure how often people take a generated image for a real one. Participants see a real and a generated image for one second each. A session has 10 practice trials and 40 test trials, with about 50 participants per algorithm. In colorization, both images come from the same grayscale input; in the map/aerial tests, they do not \cite[Sec.~4.1]{isola}.
 
 \section{Results}
-\subsection{Objective-function ablation}
-On Cityscapes label-to-photo synthesis, L1 alone produces blurred images, whereas cGAN alone produces sharper outputs but can introduce artifacts. The unconditioned GAN exhibits collapse to nearly identical outputs irrespective of the input. Combining L1 and cGAN with $\lambda = 100$ gives the highest FCN-scores among the tested objectives (Table 1 of~\cite{isola}):
+\subsection{Effect of each loss}
+The authors run an ablation study: they remove one part of the method to measure its effect. On Cityscapes label-to-photo synthesis, L1 alone gives blurred images (Fig.~\ref{fig:isola4}). cGAN alone gives sharper images but can add artifacts. Without conditioning the discriminator, the generator produces almost the same image for every input. Combining L1 and cGAN with $\lambda = 100$ gives the best FCN-scores among the tested losses (Table~\ref{tab:pertes}).
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=1.0\columnwidth]{figures/isola_fig4.jpg}
+  \caption{Effect of the loss on the generated images. Reproduced from Fig.~4 of~\cite{isola}.}
+  \label{fig:isola4}
+\end{figure}
 \begin{table}[H]
   \centering\footnotesize\setlength{\tabcolsep}{4pt}
   \caption{FCN-scores by loss, from Table 1 of~\cite{isola}.}
@@ -85,14 +99,21 @@ On Cityscapes label-to-photo synthesis, L1 alone produces blurred images, wherea
     \bottomrule
   \end{tabular}
 \end{table}
-The real-photograph scores are an empirical reference, not a theoretical upper bound, since the FCN itself makes segmentation errors. The comparison supports conditioning the discriminator, particularly without a reconstruction loss. With L1 already present, conditioning increases pixel accuracy from 0.64 to 0.66, class accuracy from 0.20 to 0.23, and IoU from 0.15 to 0.17; these differences are reported without variability estimates.
+The scores of real photographs are a reference, not a theoretical maximum, because the FCN itself makes errors. These results support conditioning the discriminator, especially without L1. When L1 is present, conditioning only increases pixel accuracy from 0.64 to 0.66, class accuracy from 0.20 to 0.23, and IoU from 0.15 to 0.17. The authors do not say how much these scores vary between runs.
 
-The authors also compare marginal color distributions in Lab space (Fig.~7 of~\cite{isola}). The histogram-intersection scores for the $a$ and $b$ channels are 0.69 and 0.70 with L1, versus 0.84 and 0.82 with L1+cGAN. The adversarial term improves agreement with the color statistics of real photographs but does not guarantee spatially correct colors.
+The authors also compare color distributions in Lab space (Fig.~7 of~\cite{isola}). The scores measure the overlap with the colors of real photographs. For the $a$ and $b$ channels, they are 0.69 and 0.70 with L1, against 0.84 and 0.82 with L1+cGAN. The adversarial term gives more realistic color statistics, but it does not guarantee the right color at the right place.
 
-\subsection{Generator architecture and discriminator receptive field}
-Table 2 of~\cite{isola} compares an encoder-decoder with its U-Net counterpart using a batch size of 10. Under L1+cGAN, the U-Net achieves pixel accuracy, class accuracy and IoU of 0.55, 0.20 and 0.14, respectively, versus 0.29, 0.09 and 0.05 for the encoder-decoder. Skip connections also improve the L1-only configuration. Adding the adversarial term improves all three scores for the U-Net but reduces all three for the plain encoder-decoder in this experiment.
+% (la grande figure de la Sec. 6 est placee ici dans le source pour apparaitre en haut de la bonne page)
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=1.0\textwidth]{figures/fig_contribution.png}
+  \caption{Our results on five test sprites, never seen in training. Each column is one model; the loss is L1+cGAN unless stated. Rows go from low to high LPIPS for the ``Scratch, 371'' model: ranks 4, 19, 22, 25 and 41 out of 41. The last row is its worst test image. Contours are extracted with HED~\cite{hed}. Sprites: Tuxemon project~\cite{tuxemon}, mostly under CC BY-SA 4.0.}
+  \label{fig:nous}
+\end{figure*}
+\subsection{Generator and receptive field of the discriminator}
+Table 2 of~\cite{isola} compares an encoder-decoder with a U-Net. The U-Net is clearly better, with L1 alone and with L1+cGAN. The adversarial term improves all three scores of the U-Net, but it lowers all three scores of the plain encoder-decoder.
 
-Table 3 of~\cite{isola} compares discriminator receptive fields with L1+cGAN:
+Table~\ref{tab:patch} compares the receptive fields of the discriminator with L1+cGAN.
 \begin{table}[H]
   \centering\footnotesize\setlength{\tabcolsep}{4pt}
   \caption{FCN-scores by receptive field, from Table 3 of~\cite{isola}.}
@@ -108,48 +129,98 @@ Table 3 of~\cite{isola} compares discriminator receptive fields with L1+cGAN:
     \bottomrule
   \end{tabular}
 \end{table}
-The $1 \times 1$ PixelGAN does not improve spatial sharpness, while $16 \times 16$ patches produce sharp images with tiling artifacts. The $70 \times 70$ PatchGAN reduces these artifacts. Compared with $16 \times 16$, it improves pixel accuracy by 0.01 and class accuracy by 0.02, while IoU remains at 0.17. Without variability estimates, these differences do not establish a statistically significant ranking. The larger ImageGAN does not improve visual quality and scores lower, possibly because its greater depth and parameter count make optimization harder. This explanation is suggested by the authors rather than experimentally established.
+The $1 \times 1$ PixelGAN does not make images sharper. The $16 \times 16$ patches give sharp images, but with visible repeated tiles. The $70 \times 70$ PatchGAN reduces these artifacts. Compared with $16 \times 16$, it gains only 0.01 in pixel accuracy and 0.02 in class accuracy, with the same IoU. Without a measure of variability, we cannot say that these differences are significant. The $286 \times 286$ ImageGAN is not visually better and has lower scores. The authors suggest that it is harder to train because it is deeper and has more parameters, but they do not test this.
 
-\subsection{Perceptual validation and semantic segmentation}
-For map-to-aerial-photo translation, L1+cGAN fools AMT participants on 18.9\% of trials, compared with 0.8\% for L1 alone. For aerial-photo-to-map translation, the corresponding rates are 6.1\% and 2.8\%; the reported difference is not statistically significant under the authors' bootstrap test. In colorization, Pix2Pix achieves a 22.5\% fooling rate, compared with 27.8\% for the specialized method by Zhang et al.~\cite{zhang} and 16.3\% for its L2 regression variant. The paper reports no significant difference between Pix2Pix and the latter baseline (Tables 4--5 of~\cite{isola}).
+\subsection{Human evaluation and semantic segmentation}
+For map-to-aerial-photo translation, L1+cGAN fools AMT participants in 18.9\% of trials, against 0.8\% for L1 alone. In the other direction, the rates are 6.1\% and 2.8\%, and the difference is not significant according to the authors. In colorization, Pix2Pix reaches 22.5\%. The specialized method of Zhang et al.~\cite{zhang} reaches 27.8\%, and its L2 version 16.3\%. The difference between Pix2Pix and this L2 version is not significant (Tables 4--5 of~\cite{isola}).
 
-The reverse Cityscapes task, photograph-to-semantic-label translation, favors reconstruction alone. L1 reaches pixel accuracy of 0.86, class accuracy of 0.42 and IoU of 0.35; L1+cGAN reaches 0.83, 0.36 and 0.29, respectively, and cGAN alone reaches 0.74, 0.28 and 0.22 (Table 6 of~\cite{isola}). Fig.~10 of~\cite{isola} illustrates small hallucinated objects in segmentation maps generated by the cGAN-only model.
+The reverse Cityscapes task, from photograph to labels, works better with L1 alone. L1 reaches a pixel accuracy of 0.86, a class accuracy of 0.42 and an IoU of 0.35. L1+cGAN reaches 0.83, 0.36 and 0.29, and cGAN alone 0.74, 0.28 and 0.22 (Table 6 of~\cite{isola}). With cGAN alone, small objects that do not exist appear in the label maps (Fig.~10 of~\cite{isola}).
 
-% =============== CONTRIBUTION : VIDE, A ECRIRE ===============
-% Le tableau de resultats, les deux figures et les consignes sont dans memo.tex (section << Notre contribution >>).
+% =============== CONTRIBUTION : FIGURE ET TABLEAU PRETS, TEXTE A ECRIRE PAR L'EQUIPE ===============
+% Sources : DLA_DATA/resume.csv, DLA_DATA/tests_apparies.csv, ~/DLA_DATA/checkpoints/*/train_opt.txt, scripts/DATASET_REPORT.md
+% Figure : scripts/memo_grid.py
 \section{Our Contribution}
 \subsection{Goal and protocol}
-% TODO
+% TODO EQUIPE (3-4 phrases) : quelle question ? quelles donnees ? comment a-t-on fait les contours ? quel entrainement ?
+%  - Tache : contour -> sprite colorie. Deux questions : (1) partir du modele edges2shoes (fine-tuning) ou de zero (from scratch), selon le nombre d'images ?
+%    (2) que change chaque loss (L1, cGAN, L1+cGAN) sur la couleur ?
+%  - Donnees : 412 sprites Tuxemon vus de face, 64x64 agrandis en 256x256. 371 train / 41 test, aucun monstre en commun. Sous-ensembles de 50, 100 et 200 images.
+%  - Contours : reseau HED, en niveaux de gris, sans seuil.
+%  - Entrainement : code officiel pix2pix, U-Net 256, PatchGAN 70x70, lambda = 100, Adam lr = 0.0002, batch 1, sur le CRIANN.
+%    Environ 37 000 iterations pour CHAQUE modele (100 epochs a 371 images, 742 epochs a 50 images) : la comparaison est a budget egal.
+%  - A nous : donnees, protocole, metriques, option L1 seule. Aux auteurs : code et poids edges2shoes.
 \subsection{Results}
-% TODO
+\begin{table}[H]
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \caption{Our results: mean over the 41 test images, last checkpoint. LPIPS measures the perceptual distance to the real sprite. SSIM (structure) and $\Delta E$ (color error) are computed on the monster only. Best value in bold.}
+  \label{tab:nous}
+  \begin{tabular}{lccc}
+    \toprule
+    Model, training images & LPIPS$\downarrow$ & SSIM$\uparrow$ & $\Delta E\downarrow$ \\
+    \midrule
+    Fine-tuned, 371 & 0.144 & 0.506 & 26.0 \\
+    Scratch, 100 & 0.134 & 0.552 & 25.9 \\
+    Scratch, 371 & 0.107 & 0.635 & 20.6 \\
+    Scratch, 371, L1 only & \textbf{0.104} & \textbf{0.643} & \textbf{18.9} \\
+    Scratch, 371, cGAN only & 0.131 & 0.569 & 25.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% TODO EQUIPE (3-4 phrases) : que voit-on dans la Fig.~\ref{fig:nous} ? quel modele est le meilleur (Table~\ref{tab:nous}) ? ou est-ce que ca rate ?
+%  - From scratch bat le fine-tuning aux 4 tailles. LPIPS scratch / fine-tuning : 0.157/0.178 (50), 0.134/0.169 (100), 0.120/0.155 (200), 0.107/0.144 (371).
+%    A 371 images, scratch a un meilleur LPIPS sur 35 images de test sur 41.
+%  - From scratch avec 100 images fait mieux en LPIPS que le fine-tuning avec 371 (0.134 contre 0.144), mais pas en couleur (Delta E 25.9 contre 26.0, pas de difference).
+%  - Plus d'images aide : LPIPS de 0.157 (50) a 0.107 (371), Delta E de 26.8 a 20.6.
+%  - L1 seule est la meilleure sur les 3 colonnes. Ecart tres petit en LPIPS (0.003), plus net en Delta E (1.6).
+%  - cGAN seul : moins fidele, mais plus sature. Saturation hors trait noir : vrais sprites 0.47, cGAN 0.48, L1 0.40, L1+cGAN 0.39.
+%  - Rate : la couleur, pas la forme. La poire (ligne 3) sort orange au lieu de verte avec presque tous les modeles ; la plante (ligne 5) est orange ou rouge au lieu de verte.
+%    Le contour ne dit pas la couleur. Hypothese, a presenter comme telle.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_interp.png}
+  \caption{Inside our ``Scratch, 371'' model. Columns 3 and 4: the features of one skip connection, or of all layers at 16 pixels and below, are replaced by their average over the test set. Column 5: Grad-CAM shows in orange the areas that push the discriminator to answer ``fake''.}
+  \label{fig:interp}
+\end{figure}
+% TODO EQUIPE (1-2 phrases, Fig.~\ref{fig:interp}) : par ou passent la forme et la couleur ? que regarde D ?
+%  - Sans la connexion a 32 px, le trait disparait : luminosite 20.9, couleur 13.6 (changement moyen sur le monstre, unites CIELAB, 41 images).
+%  - Sans les couches <= 16 px, la couleur change le plus : couleur 22.4, luminosite 18.8. Le trait reste visible.
+%  - Score moyen de D (> 0 = juge vrai) : vrai sprite +0.8, teinte changee +0.6 (pas de difference nette, p = 0.41), couleurs affaiblies de moitie -1.7, image generee -8.6.
+%    Donc D penalise les couleurs ternes, mais pas une mauvaise teinte.
+%  - Grad-CAM de D : les zones orange sont dispersees, a commenter avec prudence. Source : DLA_DATA/interpretabilite/resume.txt
 \subsection{What this says about the paper}
-% TODO
+% TODO EQUIPE (2 phrases) : est-ce qu'on retrouve ce que dit le papier ? qu'est-ce qui change ?
+%  - Retrouve : cGAN seul donne des couleurs plus vives que L1 (0.48 contre 0.40 ; papier : Fig. 7) ; quelques centaines d'images suffisent pour un resultat correct.
+%  - Change : dans le papier L1+cGAN bat L1 au FCN-score (0.66 contre 0.42). Ici L1 seule n'est pas moins bonne, et L1+cGAN n'est pas plus sature que L1 (0.39 contre 0.40).
+%  - Prudence : nos metriques comparent a UNE seule cible, ce qui avantage L1 ; elles ne mesurent pas le realisme. Le papier utilise d'autres metriques.
 \subsection{Limitations of our study}
-% TODO
+% TODO EQUIPE (2 phrases) :
+%  - Petit jeu : 371 images train, 41 test, pas de jeu de validation.
+%  - Un seul entrainement par configuration : le petit ecart L1 / L1+cGAN peut venir du hasard.
+%  - Pas de test humain. Un seul lambda et un seul learning rate.
 % ==================== FIN CONTRIBUTION ====================
 
 \section{Discussion}
-The experiments support the use of adversarial learning for tasks with detailed, ambiguous outputs, where direct regression tends to average plausible alternatives. The semantic-segmentation results show that maximizing perceptual plausibility is not necessarily beneficial for tasks requiring accurate predictions. The appropriate objective therefore depends on the ambiguity of the target and the cost of hallucinations. The method is reusable across tasks, but its performance is not uniform and specialized alternatives can remain superior.
+The experiments support adversarial learning when the output is detailed and several answers are possible. In this case, direct regression tends to average the possible answers. The segmentation results show that a realistic output is not always what we need when predictions must be accurate. The right loss therefore depends on how ambiguous the target is, and on the cost of invented details. The method can be reused across tasks, but it does not work equally well everywhere, and specialized methods can stay better.
 
-The ablations show that the benefits of the adversarial term depend on the generator architecture and discriminator receptive field. Neither the largest field nor the adversarial objective alone consistently gives the strongest results. The $70 \times 70$ discriminator is a reasonable empirical choice in the tested Cityscapes setting, not a universal optimum.
+The ablations show that the benefit of the adversarial term depends on the generator and on the receptive field of the discriminator. Neither the largest receptive field nor the adversarial loss alone always gives the best results. The $70 \times 70$ discriminator is a reasonable choice for Cityscapes, not a universal optimum.
 
 \section{Limitations}
-\textbf{Conditional diversity.} The paper explicitly reports that the generator learns to ignore an additional Gaussian noise input. Dropout is retained at training and inference, but only minor output stochasticity is observed \cite[Sec.~3.1]{isola}. Pix2Pix therefore does not adequately capture the diversity of plausible conditional outputs. The L1 term may discourage valid alternatives that differ from the paired target; the paper does not isolate this mechanism or provide a quantitative with-versus-without-dropout comparison.
+\textbf{Diversity.} Since the outputs change only slightly (Sec.~3.1), Pix2Pix does not capture the variety of possible outputs for one input. The L1 term may discourage valid outputs that differ from the paired target. The paper does not test this, and it does not compare results with and without dropout.
 
-\textbf{Spatial alignment and paired data.} The U-Net design exploits spatial correspondence between input and output and the training objective requires matched pairs. Its advantage for tasks with substantial geometric changes, such as profile-to-frontal face synthesis, is not established by the reported experiments. This is a limitation of the evidence, not proof that the architecture cannot handle such tasks: the inpainting experiment (Fig.~19 of~\cite{isola}) demonstrates that it can also exploit information outside the target region.
+\textbf{Alignment and paired data.} The U-Net uses the spatial match between input and output, and training needs matched pairs. The paper does not show that this still helps when the geometry changes a lot, for example from a profile face to a frontal face. This is a limit of the evidence, not a proof that the model would fail. The inpainting experiment (Fig.~19 of~\cite{isola}) shows that the model can also use information outside the target region.
 
-\textbf{Optimization choices.} The authors divide the discriminator objective by two to slow its learning but do not justify the specific factor experimentally. With ordinary gradient descent this scales the update; in Adam, uniformly scaling gradients by $c$ scales the first moment by $c$ and the second moment by $c$ squared, largely cancelling in their ratio (up to epsilon). A separate discriminator learning rate would be a more direct intervention. Similarly, $\beta_1 = 0.5$ assigns greater weight to recent gradients than $\beta_1 = 0.9$. This may help when the adversarial objective changes as both networks evolve, but the paper provides no optimizer ablation to establish the benefit.
+\textbf{Optimization choices.} The authors divide the discriminator objective by two to slow its learning, but they do not test this factor. With plain gradient descent, this scales the update. With Adam, scaling the gradients by $c$ scales the first moment by $c$ and the second by $c^2$, so the effect almost cancels out. A separate learning rate for the discriminator would be more direct. Similarly, $\beta_1 = 0.5$ gives more weight to recent gradients than $\beta_1 = 0.9$. This may help because both networks keep changing, but the paper does not test it.
 
-\textbf{Normalization and comparison protocol.} The use of test-batch statistics is motivated by prior work on instance normalization~\cite{instancenorm}, but no controlled comparison with conventional inference-time batch normalization is reported. For batches containing multiple images, predictions may depend on the other images in the batch; normalization can also remove informative activation statistics. The erratum (Appendix~6.3 of~\cite{isola}) identifies a specific implementation issue: for batch size 1, batch normalization at the $1 \times 1$ bottleneck removes input-dependent activations. This disadvantages a plain encoder-decoder, unlike a U-Net whose skip connections bypass the bottleneck. The architecture comparison was rerun with batch size 10 in arXiv v2; removing normalization at the bottleneck is the alternative adopted in the public code. The authors report little difference after this correction and therefore retain the batch-size-1 results in the paper, without quantifying that difference. The different batch sizes and run-to-run variation preclude direct comparison of scores across Tables 1 and 2 of~\cite{isola} as if the settings were identical.
+\textbf{Normalization.} Using test-batch statistics is motivated by work on instance normalization~\cite{instancenorm}, but the paper does not compare it with the usual method. With several images in a batch, a prediction may depend on the other images. Normalization can also remove useful information. The erratum (Appendix~6.3 of~\cite{isola}) also reports a problem. With batch size 1, batch normalization sets the $1 \times 1$ bottleneck to zero. This hurts a plain encoder-decoder, but not a U-Net, whose skip connections bypass the bottleneck. The authors reran the architecture comparison with batch size 10, and the public code removes this normalization. They kept the other results and report little difference, without giving numbers. Scores in Tables 1 and 2 of~\cite{isola} therefore cannot be compared directly.
 
-\textbf{Evaluation and statistical evidence.} The FCN-score is a proxy for semantic recognizability, not a direct measure of photorealism. Marginal color histograms ignore spatial organization, and the AMT protocol measures short-duration perceptual plausibility rather than input-output fidelity. The Cityscapes ablation tables do not report variability across independent runs, making the significance of small differences uncertain. The paper also does not present a systematic sweep of $\lambda$, so the optimal balance between reconstruction and adversarial objectives remains undetermined.
+\textbf{Evaluation.} The FCN-score measures whether objects can be recognized, not whether images look real. Color histograms ignore where the colors are. The AMT test measures realism at a quick look, not fidelity to the input. The Cityscapes tables do not show the variability between runs, so small differences are uncertain. The paper also does not test many values of $\lambda$, so the best balance between L1 and the adversarial term remains unknown.
 
 \section{Conclusion}
-Pix2Pix demonstrates that a common supervised translation framework can be applied to multiple image domains. The reported Cityscapes ablations support U-Net skip connections and local adversarial discrimination. Conditioning the discriminator is particularly beneficial in the absence of L1, whereas its additional gains when L1 is present are modest and their statistical significance is not established. Nevertheless, its limited output diversity, dependence on paired data, task-dependent effectiveness and incomplete evaluation of optimization choices restrict stronger claims of generality. The results are best interpreted as evidence that learned adversarial objectives can complement reconstruction for ambiguous image synthesis, rather than as evidence of a universally optimal image translation method.
+Pix2Pix shows that one supervised framework can be applied to many image domains. The Cityscapes ablations support the skip connections of the U-Net and the local discriminator. Conditioning the discriminator helps most without L1. With L1, its extra gain is small and its significance is not established. The method also has limits: little diversity in the outputs, the need for paired data, results that depend on the task, and optimization choices that are not fully tested. Learned adversarial losses can complement reconstruction when the output is ambiguous, but this is not a universally optimal method.
 
 \paperlinks
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{isola}
 P. Isola, J.-Y. Zhu, T. Zhou, and A. A. Efros. Image-to-Image Translation with Conditional Adversarial Networks. arXiv:1611.07004v3, 26 November 2018.
 \bibitem{gan}
@@ -166,6 +237,10 @@ C. Li and M. Wand. Precomputed Real-Time Texture Synthesis with Markovian Genera
 J. Long, E. Shelhamer, and T. Darrell. Fully Convolutional Networks for Semantic Segmentation. CVPR, 2015.
 \bibitem{zhang}
 R. Zhang, P. Isola, and A. A. Efros. Colorful Image Colorization. ECCV, 2016.
+\bibitem{hed}
+S. Xie and Z. Tu. Holistically-Nested Edge Detection. ICCV, 2015.
+\bibitem{tuxemon}
+Tuxemon project. \url{https://github.com/Tuxemon/Tuxemon}, commit 30b0514.
 \bibitem{instancenorm}
 D. Ulyanov, A. Vedaldi, and V. Lempitsky. Instance Normalization: The Missing Ingredient for Fast Stylization. arXiv:1607.08022, 2016.
 \end{thebibliography}
