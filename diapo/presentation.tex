@@ -1,5 +1,5 @@
 % Présentation, 10 min, 16:9. Compiler :  latexmk -pdf presentation.tex
-% Figures : python scripts/slides_figures_169.py (slides 5 à 10) et python scripts/slides_figures.py (annexes), depuis la racine du repo.
+% Figures : python scripts/slides_figures_169.py (slides 5 à 12) et python scripts/slides_figures.py (annexes), depuis la racine du repo.
 % Notes orales en mots-clés dans \note{} : presentation_notes.pdf les affiche (\setbeameroption{show notes}).
 % Versions précédentes : presentation_v1.tex (16:9 sobre), presentation_v2.tex (4:3, style du cours).
 \documentclass[aspectratio=169,12pt]{beamer}
@@ -62,7 +62,7 @@
   \includegraphics[width=0.99\textwidth]{papier_fig1.png}\par
   \vspace{1.5mm}
   {\large\textbf{Notre question :} marche-t-elle sur du pixel art, avec peu de données ?}
-  \note{50 s.
+  \note{45 s.
     \begin{itemize}
       \item Figure 1 d'Isola et al., 2017
       \item Avant : souvent un algorithme et une perte par tâche
@@ -174,7 +174,7 @@
       \includegraphics[width=\textwidth]{g_lpips.pdf}
     \end{column}
   \end{columns}
-  \note{60 s.
+  \note{55 s.
     \begin{itemize}
       \item \textbf{Tel quel} : le modèle de chaussures peint des chaussures (LPIPS 0,41)
       \item \textbf{Affiné} : $G$ pré-entraîné, $D$ neuf
@@ -188,20 +188,46 @@
 
 % ================= 6 =================
 \begin{frame}{cGAN : des couleurs vives, mais pas les bonnes}
-  \suite{Où passent la forme et la couleur ?}
+  \suite{Et pendant l'entraînement ?}
   \centering
   \includegraphics[height=71mm]{g_pertes.pdf}
-  \note{60 s.
+  \note{50 s.
     \begin{itemize}
       \item cGAN seul : saturation 0,48, proche de la cible (0,47), mais LPIPS le moins bon
       \item L1 + cGAN : proche de L1 seule, et aussi terne (0,39 et 0,40)
       \item Écart L1 / L1 + cGAN petit, un seul entraînement par perte : ne pas classer
       \item Exemples : médian et difficile. Moyennes sur 41 images. Orange : loin de la saturation cible
     \end{itemize}
-    \transition{La forme est bonne, la couleur non. On a donc ouvert G pour voir par où passe chacune.}}
+    \transition{Voilà les résultats finaux. Regardons comment les pertes évoluent pendant l'entraînement.}}
 \end{frame}
 
 % ================= 7 =================
+\begin{frame}{Des dynamiques adverses différentes selon la perte}
+  \suite{Où passent la forme et la couleur ?}
+  \centering
+  \includegraphics[width=0.93\textwidth]{g_courbes_pertes.pdf}\par
+  \vspace{-1mm}
+  \raggedright
+  \begin{itemize}\setlength{\itemsep}{0.5mm}
+    \item \textbf{cGAN :} perte de $G$ en hausse, mais $\Delta E$ test en baisse (38,5 $\rightarrow$ 25,6)
+    \item \textbf{L1 + cGAN :} la perte de $G$ varie moins
+  \end{itemize}
+  \vspace{-1mm}
+  \centering\src{Un entraînement par configuration. Pointillés : le pas d'apprentissage commence à baisser.}
+  % Moyennes sur 10 epochs (loss_log.txt) : cGAN, G 1,29 -> 3,11 et D 0,63 -> 0,15 ; L1 + cGAN, G entre 1,58 et 2,15 et D 0,43 -> 0,27.
+  % Delta E test aux checkpoints 10 et 100 (images de test_10 et test_100, 41 images) : cGAN 38,5 -> 25,6 ; L1 + cGAN 26,9 -> 20,6 ; L1 24,2 -> 18,9.
+  \note{35 s.
+    \begin{itemize}
+      \item cGAN seul : perte adverse de $G$ de 1,3 à 3,1, perte de $D$ de 0,63 à 0,15. $D$ sépare de mieux en mieux le vrai du faux, sur le train
+      \item Pourtant $G$ progresse sur le test ($\Delta E$ de 38,5 à 25,6 entre les epochs 10 et 100) : la perte adverse se mesure contre un $D$ qui change, ce n'est pas une note de qualité
+      \item L1 + cGAN : perte adverse de $G$ entre 1,6 et 2,2, erreur L1 en baisse
+      \item Papier : avec L1, $G$ doit aussi rester proche de la cible ; ce signal ne passe pas par $D$
+      \item Limites : un seul entraînement, et le pas d'apprentissage baisse après l'epoch 50. On ne conclut pas que L1 stabilise
+    \end{itemize}
+    \transition{Ces courbes décrivent l'entraînement, pas ce que le réseau fait. Pour le voir, on a ouvert $G$.}}
+\end{frame}
+
+% ================= 8 =================
 \begin{frame}{Les traits passent par les skips, la couleur par le fond}
   \suite{Et $D$, que regarde-t-il ?}
   \centering
@@ -216,7 +242,7 @@
     \transition{Voilà pour G. Mais D devrait corriger les mauvaises couleurs : est-ce qu'il les voit ?}}
 \end{frame}
 
-% ================= 8 =================
+% ================= 9 =================
 \begin{frame}{$D$ punit le terne, pas la mauvaise couleur}
   \suite{Retrouve-t-on le papier ?}
   \centering\vspace{2mm}
@@ -232,7 +258,7 @@
     \transition{On a vu nos résultats et l'intérieur du modèle. Est-ce que ça confirme le papier ?}}
 \end{frame}
 
-% ================= 9 =================
+% ================= 10 =================
 \newcommand{\marque}[3]{\tikz[baseline=-1mm]{\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=9.5mm,font=\Large\bfseries]{#2};}\ {\color{#1}\large\textbf{#3}}}
 \begin{frame}{Comme le papier, ou pas ?}
   \suite{Comment aller plus loin ?}
@@ -254,7 +280,7 @@
     \transition{Deux points restent ouverts : l'écart entre les pertes, et la couleur. D'où nos pistes.}}
 \end{frame}
 
-% ================= 10 =================
+% ================= 11 =================
 \begin{frame}{Pistes d'amélioration}
   \suite{Que retenir ?}
   \centering
@@ -266,7 +292,7 @@
     \item \textbf{Quatre zones pour $D$ :} retrouve-t-on le papier ?
     \item \textbf{Indices de couleur :} le contour n'en donne pas
   \end{itemize}
-  \note{45 s.
+  \note{40 s.
     \begin{itemize}
       \item Rien de tout cela n'est un résultat : ce sont des pistes
       \item Graines : un seul entraînement par modèle aujourd'hui
@@ -276,7 +302,7 @@
     \transition{Ces tests restent à faire. Voici ce qu'on peut déjà retenir.}}
 \end{frame}
 
-% ================= 11 =================
+% ================= 12 =================
 \begin{frame}{À retenir}
   \begin{columns}[c]
     \begin{column}{0.56\textwidth}\large
@@ -320,13 +346,6 @@
     L1 seule / cGAN seul & poids adverse nul / $\lambda=0$\\
     \hline
   \end{tabular}
-\end{frame}
-
-\begin{frame}{Annexe : les pertes pendant l'entraînement}
-  \centering
-  \includegraphics[width=0.97\textwidth]{g_courbes_pertes.pdf}\par
-  \vspace{1.5mm}
-  \src{371 images, de zéro, un entraînement par perte. Moyenne glissante sur 5 epochs.\\L'erreur L1 est celle du train ; pour cGAN seul, elle n'est pas enregistrée.}
 \end{frame}
 
 \begin{frame}{Annexe : comparaison des pertes}

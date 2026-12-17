@@ -68,7 +68,7 @@ for j, (l, s) in enumerate([("LPIPS  ↓", "saturation")] + [(fr(d.v(r, "lpips")
                   color=BRIQUE if j and abs(float(s.replace(",", ".")) - cible) > 0.05 else INK, **gras)
 save(fig, a, "g_pertes.pdf")
 
-# 7. niveaux du U-Net
+# 8. niveaux du U-Net
 run = MAIN
 X = [ig.load(d.folder(run) / f"{n}_real_A.png") * 2 - 1 for n in d.names]
 Y = [ig.load(d.folder(run) / f"{n}_real_B.png") for n in d.names]
@@ -87,7 +87,7 @@ for j, t in ((2, "traits perdus"), (3, "couleurs perdues")):
     ax[-1, j].set_xlabel(t, fontsize=10, fontweight="bold", color=BRIQUE, labelpad=4)
 save(fig, a, "g_unet.pdf")
 
-# 8. ce que D accepte
+# 9. ce que D accepte
 cues, k = ig.read(a.interp / "indices_D.csv"), d.names.index("corvix-sheet")
 with torch.no_grad():
     fake = g(X[k])
@@ -99,7 +99,7 @@ for ax, (q, *_) in zip(axes[0], items):
     ax.set_xlabel(("+" if v > 0 else "") + fr(v, 1), fontsize=24, fontweight="bold", color=FT if v > 0 else BRIQUE, labelpad=7)
 save(fig, a, "g_scores_D.pdf")
 
-# 10. zones de D
+# 11. zones de D
 y = B("vivicinder-sheet")
 fig, axes = plt.subplots(1, 4, figsize=(5.75, 1.42))
 for ax, rf in zip(axes, (1, 16, 70, 286)):
@@ -114,24 +114,26 @@ for ax, rf in zip(axes, (1, 16, 70, 286)):
 fig.subplots_adjust(left=0, right=1, bottom=0, top=1, wspace=0.06)
 save(fig, a, "g_zones_D.pdf")
 
-# 11. couleur ambiguë
+# 12. couleur ambiguë
 for q, n in (("real_A", "contour"), ("fake_B", "sortie"), ("real_B", "cible")):
     sf.single(a, d.img(MAIN, "pearamanca-sheet", q), f"ex_pearamanca_{n}.pdf")
 
-# annexe : pertes pendant l'entraînement (journaux loss_log.txt), moyenne glissante sur 5 epochs
+# 7. pertes pendant l'entraînement (journaux loss_log.txt), moyenne glissante sur 5 epochs. Valeurs enregistrées toutes les 50 itérations (une image) ;
+# G_L1 est enregistrée multipliée par lambda = 100, d'où la division ; G_GAN et D ne sont pas pondérées (BCE moyenne sur les zones). Pointillés : fin du pas constant.
 pat = re.compile(r"epoch: (\d+), iters: \d+.*?G_GAN: ([\d.]+), G_L1: ([\d.]+), D_real: ([\d.]+), D_fake: ([\d.]+)")
 logs = {t: np.array([[float(v) for v in m.groups()] for m in pat.finditer((a.data_root / f"checkpoints/{r}/loss_log.txt").read_text())]) for t, r in ABL}
 COL = {"L1": "#0b7a5c", "cGAN": FT, "L1 + cGAN": SC}
-fig, axes = plt.subplots(1, 3, figsize=(5.7, 1.75))
+fig, axes = plt.subplots(1, 3, figsize=(5.75, 1.8))
 for ax, titre, f, qui in ((axes[0], "Erreur L1 de G", lambda q: q[:, 2] / 100, ("L1", "L1 + cGAN")),
                           (axes[1], "Perte adverse de G", lambda q: q[:, 1], ("cGAN", "L1 + cGAN")),
                           (axes[2], "Perte de D", lambda q: (q[:, 3] + q[:, 4]) / 2, ("cGAN", "L1 + cGAN"))):
     for t in qui:
         q = logs[t]; v = f(q); ep = np.arange(1, 101)
         m = np.array([v[(q[:, 0] > e - 5) & (q[:, 0] <= e)].mean() for e in ep])
-        ax.plot(ep, m, color=COL[t], lw=1.8)
+        ax.plot(ep, m, color=COL[t], lw=2)
         print("  ", titre, t, "epochs 1-5", round(m[4], 3), "fin", round(m[-1], 3))
-    ax.set_title(titre, fontsize=10.5); ax.set_xlabel("epoch", fontsize=9); ax.set_ylim(0); ax.tick_params(labelsize=8.5); virgule(ax)
+    ax.axvline(50, color=MUTED, lw=0.9, ls=(0, (3, 3)), zorder=0)
+    ax.set_title(titre, fontsize=11); ax.set_xlabel("epoch", fontsize=9.5); ax.set_ylim(0); ax.tick_params(labelsize=8.5); virgule(ax)
 fig.tight_layout(w_pad=1.2)
-fig.legend([plt.Line2D([], [], color=c, lw=2.4) for c in COL.values()], COL, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 0.02), frameon=False, fontsize=10)
+fig.legend([plt.Line2D([], [], color=c, lw=2.4) for c in COL.values()], COL, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 0.07), frameon=False, fontsize=10.5)
 save(fig, a, "g_courbes_pertes.pdf")

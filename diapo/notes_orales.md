@@ -1,7 +1,7 @@
 # Notes orales (10 min)
 
-Générées depuis les notes de `presentation.tex`. Ancienne version : `notes_orales_v2.md`.
-Durée totale : 9 min 35, transitions comprises.
+Générées depuis les notes de `presentation.tex`. Anciennes versions : `notes_orales_v1.md`, `notes_orales_v2.md`.
+Durée totale : 9 min 45, transitions comprises.
 
 ## Titre
 
@@ -11,7 +11,7 @@ Durée totale : 9 min 35, transitions comprises.
 
 ## 1. Une méthode générale, un modèle par tâche
 
-50 s.
+45 s.
 - Figure 1 d'Isola et al., 2017
 - Avant : souvent un algorithme et une perte par tâche
 - Idée : la perte est apprise par un réseau
@@ -54,7 +54,7 @@ Durée totale : 9 min 35, transitions comprises.
 
 ## 5. Repartir de zéro marche mieux
 
-60 s.
+55 s.
 - Tel quel : le modèle de chaussures peint des chaussures (LPIPS 0,41)
 - Affiné : G pré-entraîné, D neuf
 - De zéro : mieux aux quatre tailles testées
@@ -66,15 +66,26 @@ Durée totale : 9 min 35, transitions comprises.
 
 ## 6. cGAN : des couleurs vives, mais pas les bonnes
 
-60 s.
+50 s.
 - cGAN seul : saturation 0,48, proche de la cible (0,47), mais LPIPS le moins bon
 - L1 + cGAN : proche de L1 seule, et aussi terne (0,39 et 0,40)
 - Écart L1 / L1 + cGAN petit, un seul entraînement par perte : ne pas classer
 - Exemples : médian et difficile. Moyennes sur 41 images. Orange : loin de la saturation cible
 
-**Transition :** « La forme est bonne, la couleur non. On a donc ouvert G pour voir par où passe chacune. »
+**Transition :** « Voilà les résultats finaux. Regardons comment les pertes évoluent pendant l'entraînement. »
 
-## 7. Les traits passent par les skips, la couleur par le fond
+## 7. Des dynamiques adverses différentes selon la perte
+
+35 s.
+- cGAN seul : perte adverse de G de 1,3 à 3,1, perte de D de 0,63 à 0,15. D sépare de mieux en mieux le vrai du faux, sur le train
+- Pourtant G progresse sur le test (ΔE de 38,5 à 25,6 entre les epochs 10 et 100) : la perte adverse se mesure contre un D qui change, ce n'est pas une note de qualité
+- L1 + cGAN : perte adverse de G entre 1,6 et 2,2, erreur L1 en baisse
+- Papier : avec L1, G doit aussi rester proche de la cible ; ce signal ne passe pas par D
+- Limites : un seul entraînement, et le pas d'apprentissage baisse après l'epoch 50. On ne conclut pas que L1 stabilise
+
+**Transition :** « Ces courbes décrivent l'entraînement, pas ce que le réseau fait. Pour le voir, on a ouvert G. »
+
+## 8. Les traits passent par les skips, la couleur par le fond
 
 55 s.
 - On remplace un niveau du U-Net par son activation moyenne
@@ -84,7 +95,7 @@ Durée totale : 9 min 35, transitions comprises.
 
 **Transition :** « Voilà pour G. Mais D devrait corriger les mauvaises couleurs : est-ce qu'il les voit ? »
 
-## 8. D punit le terne, pas la mauvaise couleur
+## 9. D punit le terne, pas la mauvaise couleur
 
 45 s.
 - Score moyen de D sur 41 images ; positif : jugé vrai. Images : un exemple
@@ -95,7 +106,7 @@ Durée totale : 9 min 35, transitions comprises.
 
 **Transition :** « On a vu nos résultats et l'intérieur du modèle. Est-ce que ça confirme le papier ? »
 
-## 9. Comme le papier, ou pas ?
+## 10. Comme le papier, ou pas ?
 
 45 s.
 - Données : 400 façades ; nous 371 sprites, forme réussie
@@ -106,9 +117,9 @@ Durée totale : 9 min 35, transitions comprises.
 
 **Transition :** « Deux points restent ouverts : l'écart entre les pertes, et la couleur. D'où nos pistes. »
 
-## 10. Pistes d'amélioration
+## 11. Pistes d'amélioration
 
-45 s.
+40 s.
 - Rien de tout cela n'est un résultat : ce sont des pistes
 - Graines : un seul entraînement par modèle aujourd'hui
 - Zones : 1, 16, 70, 286 px. Papier (Cityscapes) : 16 et 70 devant 1 et 286. Nous : 70 seulement
@@ -116,7 +127,7 @@ Durée totale : 9 min 35, transitions comprises.
 
 **Transition :** « Ces tests restent à faire. Voici ce qu'on peut déjà retenir. »
 
-## 11. À retenir
+## 12. À retenir
 
 50 s.
 - Réponse : oui pour la forme, avec 371 images, si on ré-entraîne
