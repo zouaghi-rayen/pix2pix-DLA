@@ -12,8 +12,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
 
-# rang LPIPS du modèle L1 + cGAN sur les 41 images de test : 4, 19, 22, 25, 41 (le pire)
-SPRITES = ["viviteel", "vivicinder", "pearamanca", "vivitron", "sapsnap"]
+# rang LPIPS du modèle L1 + cGAN sur les 41 images de test : 4, 19, 21, 25, 41 (le pire)
+SPRITES = ["viviteel", "vivicinder", "corvix", "vivitron", "sapsnap"]
 COLS = [("Contour\n(input)", "tuxemon_scratch_all", "real_A"),
         ("Fine-tuned\n371 images", "tuxemon_ft_all", "fake_B"),
         ("Scratch\n100 images", "tuxemon_scratch_100", "fake_B"),

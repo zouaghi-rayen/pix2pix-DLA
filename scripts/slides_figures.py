@@ -149,7 +149,7 @@ def transfer(d, a):
     base = d.folder("baseline")
     rows = [[d.img("tuxemon_scratch_all", k, "real_A"), load(base / f"{k}_fake.png"), d.img("tuxemon_ft_all", k),
              d.img("tuxemon_scratch_all", k), d.img("tuxemon_scratch_all", k, "real_B")] for k in n]
-    fig, _ = imgrid(rows, ["croquis", "edges2shoes\ntel quel", "edges2shoes\naffiné", "entraîné\nde zéro", "cible"], None, w=0.8, fs=7.5)
+    fig, _ = imgrid(rows, ["contour", "edges2shoes\ntel quel", "edges2shoes\naffiné", "entraîné\nde zéro", "cible"], None, w=0.8, fs=7.5)
     save(fig, a, "transfer_grid.pdf")
     x = np.array(list(NS.values()))
     for name, shape, size in (("transfer.pdf", (2, 1), (2.35, 3.1)), ("transfer_large.pdf", (1, 2), (4.3, 1.9))):   # colonne (16:9) ou largeur (4:3)
@@ -173,7 +173,7 @@ def loss(d, a):
     diff = np.mean([d.v(r, "lpips") for _, r in ABL], axis=0)
     pick = [d.names[np.argsort(diff)[round(q * 40)]] for q in (0.1, 0.5, 0.9)]
     rows = [[d.img(ABL[0][1], n, "real_A")] + [d.img(r, n) for _, r in ABL] + [d.img(ABL[0][1], n, "real_B")] for n in pick]
-    fig, _ = imgrid(rows, ["croquis", "L1", "cGAN", "L1 + cGAN", "cible"], None, w=0.74)
+    fig, _ = imgrid(rows, ["contour", "L1", "cGAN", "L1 + cGAN", "cible"], None, w=0.74)
     save(fig, a, "loss_grid.pdf")
     out = []
     for t, r in ABL:
@@ -237,7 +237,7 @@ def patch(d, a):
     save(fig, a, "patch_seeds.pdf")
     rows = [[d.img("tuxemon_scratch_all", n, "real_A")] + [d.img(f"tuxemon_scratch_all_{c}_s{a.seeds[0]}", n) for c, *_ in PATCH]
             + [d.img("tuxemon_scratch_all", n, "real_B")] for n in a.show[:2]]
-    fig, _ = imgrid(rows, ["croquis"] + [p[1] for p in PATCH] + ["cible"], None, w=0.45, fs=6.5)
+    fig, _ = imgrid(rows, ["contour"] + [p[1] for p in PATCH] + ["cible"], None, w=0.45, fs=6.5)
     save(fig, a, "patch_grid.pdf")
     tex(a, "patch_n.tex", [f"\\def\\nseeds{{{len(a.seeds)}}}"])
     out = []
@@ -274,7 +274,7 @@ def interpret(d, a):
                 r.append(ig.to_np(g(x)))
             g.edit = {}
         rows.append([ig.to_np((x + 1) / 2)] + r)
-    fig, axes = imgrid(rows, ["croquis", "G complet", "sans la connexion\n32 px", "sans les niveaux\nprofonds (≤ 16 px)"], None, w=1.3, fs=8.5)
+    fig, axes = imgrid(rows, ["contour", "G complet", "sans la connexion\n32 px", "sans les niveaux\nprofonds (≤ 16 px)"], None, w=1.3, fs=8.5)
     for j, t in ((2, "les traits se perdent"), (3, "les couleurs se perdent")):
         axes[-1, j].set_xlabel(t, fontsize=8.5, fontweight="bold", color="#b4480f", labelpad=4)
     save(fig, a, "cut_grid.pdf")
@@ -301,8 +301,8 @@ def interpret(d, a):
             norm.mode = "figee"; o = g(z)
             norm.mode = "libre"
         rows.append((i, j, [ig.to_np((x + 1) / 2), ig.to_np(b), ig.to_np((z + 1) / 2), ig.to_np(o)]))
-    fig, axes = imgrid([r[2] for r in rows], ["croquis", "sortie de G", "croquis effacé\n(zone pointillée)", "nouvelle sortie"], None, w=1.0, fs=8)
-    for (i, j, _), ax in zip(rows, axes[:, 2]):              # repère sur le croquis seulement, jamais sur les couleurs
+    fig, axes = imgrid([r[2] for r in rows], ["contour", "sortie de G", "contour effacé\n(zone pointillée)", "nouvelle sortie"], None, w=1.0, fs=8)
+    for (i, j, _), ax in zip(rows, axes[:, 2]):              # repère sur le contour seulement, jamais sur les couleurs
         ax.add_patch(Rectangle((j, i), 64, 64, fill=False, ec=MUTED, lw=0.7, ls=(0, (3, 2))))
     save(fig, a, "occlusion_grid.pdf")
     occ = ig.read(a.interp / "occlusion_G_douce.csv")
@@ -330,7 +330,7 @@ def interpret(d, a):
         norm.mode = "figee"
         p = [ig.to_np((x + 1) / 2)] + [ig.to_np(t) for k in ("nette", "douce") for q in [od.erase(x, od.mask(i + 8, j + 8, k))] for t in ((q + 1) / 2, g(q))]
         norm.mode = "libre"
-    fig, _ = imgrid([p[1:3], p[3:5]], ["croquis effacé", "sortie de G"], ["carré net", "gomme douce"], w=1.0, fs=8)
+    fig, _ = imgrid([p[1:3], p[3:5]], ["contour effacé", "sortie de G"], ["carré net", "gomme douce"], w=1.0, fs=8)
     save(fig, a, "occlusion_controle_grid.pdf")
 
     # 3. ce que D récompense : les images elles-mêmes, avec leur score moyen
@@ -371,7 +371,7 @@ def diversity(d, a):
     e, t = d.img(ABL[0][1], n, "real_A"), d.img(ABL[0][1], n, "real_B")
     g = [[(e if i == 0 else t if i == 1 else None)] + list(z[f"{r}|{n}"][:4]) + [plt.get_cmap("Blues")(std(r, n) / top)[..., :3]]
          for i, (_, r) in enumerate(ABL)]
-    fig, ax = imgrid(g, ["croquis"] + [f"tirage {i}" for i in range(1, 5)] + ["variation"], None, w=0.66, fs=7)
+    fig, ax = imgrid(g, ["contour"] + [f"tirage {i}" for i in range(1, 5)] + ["variation"], None, w=0.66, fs=7)
     ax[1, 0].set_title("cible", fontsize=7, pad=3)
     for i, (lab, _) in enumerate(ABL):
         ax[i, 1].set_ylabel(lab, fontsize=7, color=INK, labelpad=2)
