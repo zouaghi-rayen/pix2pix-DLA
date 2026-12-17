@@ -1,6 +1,7 @@
 % Version 2 : texte de l'equipe en anglais, plan different de memo.tex (memo.tex n'est pas modifie).
 % Compiler : latexmk -pdf memo_v2.tex
 \documentclass[submission,shortpaper]{pai2r}
+\hypersetup{colorlinks=true, urlcolor=blue, linkcolor=black, citecolor=blue}
 \usepackage{float}   % [H] : garde les tableaux a leur place
 
 \title{Pix2Pix: A Review of Image-to-Image Translation with Conditional Adversarial Networks}
@@ -101,7 +102,7 @@ The authors also compare color distributions in Lab space (Fig.~7 of~\cite{isola
 \begin{figure*}[t]
   \centering
   \includegraphics[width=1.0\textwidth]{figures/fig_contribution.png}
-  \caption{Our results on five test sprites. They are not in the training set, but related monsters are (Sec.~\ref{sec:lim}). Each column is one model, trained with the public code~\cite{code}. The loss is L1+cGAN unless stated. Rows go from low to high LPIPS for the ``Scratch, 371'' model. Their ranks are 4, 19, 21, 25 and 41 out of 41, so the last row is the worst. The sprites come from Tuxemon~\cite{tuxemon}. Rows 1 to 4 are by Catch Challenger (CC BY, row 3 tweaked by Sanglorian). Row 5 is by Spalding004 (CC BY 4.0).}
+  \caption{Our results on five test sprites. They are not in the training set, but related monsters are (Sec.~\ref{sec:lim}). Each column is one model, trained with the public code~\cite{code}. The loss is L1+cGAN unless stated. Rows go from low to high LPIPS for the ``Scratch, 371'' model. Their ranks are 4, 19, 21, 25 and 41 out of 41, so the last row is the worst. Sprites from Tuxemon~\cite{tuxemon}, credits at the end.}
   \label{fig:nous}
 \end{figure*}
 \subsection{Generator and receptive field of the discriminator}
@@ -136,10 +137,10 @@ The reverse Cityscapes task goes from photograph to labels. Here, L1 alone works
 The authors show a community project that turns sketches into Pok\'emon \cite[Sec.~4.7]{isola}. We found this task fun and wanted to see if we could reproduce it on another dataset. We use the sprites of Tuxemon~\cite{tuxemon}, an open-source game with similar monsters. The contours are extracted with HED~\cite{hed}, a network that detects contours. The contour is the input and the sprite is the target. We have 371 training images and 41 test images. We compare fine-tuning with training from scratch, different numbers of training images, and three losses. Unless stated, we use $\lambda = 100$ and a batch size of 1, for about 37,000 iterations per model.
 
 \subsection{Results}
-Training from scratch works better than fine-tuning (Table~\ref{tab:nous}). The fine-tuned generator starts from the authors' edges2shoes model~\cite{code}, but its discriminator starts from random weights. Shoes may be too far from our monsters, but we did not test this. From scratch, LPIPS goes from 0.134 with 100 images to 0.107 with 371 images. L1 alone and L1+cGAN have very close LPIPS scores (0.104 and 0.107), but L1 alone has less color error. cGAN alone gives vivid colors, but they are not the right ones. In Fig.~\ref{fig:nous}, the shape is right, but the color is often wrong, as in the last row. In Fig.~\ref{fig:interp}, the lines are lost without the skip connection. The colors are lost without the deep layers.
+Training from scratch works better than fine-tuning (Table~\ref{tab:nous}). The fine-tuned generator starts from the authors' edges2shoes model~\cite{code}, but its discriminator starts from random weights. Shoes may be too far from our monsters, but we did not test this. From scratch, LPIPS goes from 0.134 with 100 images to 0.107 with 371 images. L1 alone and L1+cGAN have very close LPIPS scores (0.104 and 0.107), but L1 alone has less color error. Even the best $\Delta E$ (18.9) is far above 3, so the colors are clearly different from the target. cGAN alone gives vivid colors, but they are not the right ones. In Fig.~\ref{fig:nous}, the shape is right, but the color is often wrong, as in the last row. In Fig.~\ref{fig:interp}, the lines are lost without the skip connection. The colors are lost without the deep layers.
 \begin{table}[H]
   \centering\footnotesize\setlength{\tabcolsep}{4pt}
-  \caption{Our results: mean over the 41 test images, last checkpoint. LPIPS~\cite{lpips} uses a neural network to measure how different two images look. SSIM~\cite{ssim} compares their structure. $\Delta E$ is the color error. SSIM and $\Delta E$ use only the pixels of the monster. Best values in bold.}
+  \caption{Our results: mean over the 41 test images, last checkpoint. LPIPS~\cite{lpips} uses a neural network to measure how different two images look. SSIM~\cite{ssim} compares their structure. $\Delta E$ (CIEDE2000~\cite{ciede}) is the color distance to the real sprite. 0 means the same color, below 2 is hard to see, and above 3 is clearly visible~\cite{konica}. SSIM and $\Delta E$ use only the pixels of the monster. Best values in bold.}
   \label{tab:nous}
   \begin{tabular}{lccc}
     \toprule
@@ -160,7 +161,7 @@ Training from scratch works better than fine-tuning (Table~\ref{tab:nous}). The 
   \label{fig:interp}
 \end{figure}
 \subsection{What this says about the paper}
-As in the paper, skip connections keep the contours, and few images are enough for the shape. The outputs also change very little with dropout: the mean $\Delta E$ between two outputs is at most 2.7. In the paper, adding cGAN to L1 helps a lot: pixel accuracy goes from 0.42 to 0.66. In our case, it does not help. But our metrics use a single target, which favors L1, and the LPIPS gap is not significant ($p = 0.053$, Holm correction).
+As in the paper, skip connections keep the contours, and few images are enough for the shape. The outputs also change very little with dropout. Two outputs for the same contour have a mean $\Delta E$ of 2.3 to 2.7, which is hard to see. The distance to the real sprite is much larger, from 18.9 to 25.6. So dropout does not give real color choices. In the paper, adding cGAN to L1 helps a lot: pixel accuracy goes from 0.42 to 0.66. In our case, it does not help. But our metrics use a single target, which favors L1, and the LPIPS gap is not significant ($p = 0.053$, Holm correction).
 
 \subsection{Limitations and future work}\label{sec:lim}
 We trained each model only once, without a fixed seed, so small gaps may come from chance. Our inputs are HED contours, not real drawings. Our metrics also punish a color that is plausible but different from the target. We split the sprites at random. So, for 30 of the 41 test monsters, the training set contains a monster of the same evolution family. With more time, we would test several values of $\lambda$ and hand-drawn sketches. We would also train each model with several seeds. We would give color hints as input, because the contour does not give the color.
@@ -181,31 +182,40 @@ Pix2Pix shows that one supervised framework works for many image domains. The Ci
 
 \begin{thebibliography}{99}
 \bibitem{isola}
-P. Isola, J.-Y. Zhu, T. Zhou, and A. A. Efros. Image-to-Image Translation with Conditional Adversarial Networks. CVPR, pp.~1125--1134, 2017. arXiv:1611.07004v3.
+P. Isola, J.-Y. Zhu, T. Zhou, and A. A. Efros. \href{https://arxiv.org/abs/1611.07004}{Image-to-Image Translation with Conditional Adversarial Networks}. CVPR, pp.~1125--1134, 2017. arXiv:1611.07004v3.
 \bibitem{gan}
-I. Goodfellow et al. Generative Adversarial Nets. NIPS, 2014.
+I. Goodfellow et al. \href{https://arxiv.org/abs/1406.2661}{Generative Adversarial Nets}. NIPS, 2014.
 \bibitem{cgan}
-M. Mirza and S. Osindero. Conditional Generative Adversarial Nets. arXiv:1411.1784, 2014.
+M. Mirza and S. Osindero. \href{https://arxiv.org/abs/1411.1784}{Conditional Generative Adversarial Nets}. arXiv:1411.1784, 2014.
 \bibitem{dcgan}
-A. Radford, L. Metz, and S. Chintala. Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks. ICLR, 2016.
+A. Radford, L. Metz, and S. Chintala. \href{https://arxiv.org/abs/1511.06434}{Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks}. ICLR, 2016.
 \bibitem{unet}
-O. Ronneberger, P. Fischer, and T. Brox. U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI, 2015.
+O. Ronneberger, P. Fischer, and T. Brox. \href{https://arxiv.org/abs/1505.04597}{U-Net: Convolutional Networks for Biomedical Image Segmentation}. MICCAI, 2015.
 \bibitem{liwand}
-C. Li and M. Wand. Precomputed Real-Time Texture Synthesis with Markovian Generative Adversarial Networks. ECCV, 2016.
+C. Li and M. Wand. \href{https://arxiv.org/abs/1604.04382}{Precomputed Real-Time Texture Synthesis with Markovian Generative Adversarial Networks}. ECCV, 2016.
 \bibitem{fcn}
-J. Long, E. Shelhamer, and T. Darrell. Fully Convolutional Networks for Semantic Segmentation. CVPR, 2015.
+J. Long, E. Shelhamer, and T. Darrell. \href{https://arxiv.org/abs/1411.4038}{Fully Convolutional Networks for Semantic Segmentation}. CVPR, 2015.
 \bibitem{zhang}
-R. Zhang, P. Isola, and A. A. Efros. Colorful Image Colorization. ECCV, 2016.
+R. Zhang, P. Isola, and A. A. Efros. \href{https://arxiv.org/abs/1603.08511}{Colorful Image Colorization}. ECCV, 2016.
 \bibitem{hed}
-S. Xie and Z. Tu. Holistically-Nested Edge Detection. ICCV, 2015.
+S. Xie and Z. Tu. \href{https://arxiv.org/abs/1504.06375}{Holistically-Nested Edge Detection}. ICCV, 2015.
 \bibitem{code}
 J.-Y. Zhu, T. Park, et al. CycleGAN and pix2pix in PyTorch. \url{https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix}.
 \bibitem{tuxemon}
 Tuxemon project. \url{https://github.com/Tuxemon/Tuxemon}, commit 30b0514.
 \bibitem{lpips}
-R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang. The Unreasonable Effectiveness of Deep Features as a Perceptual Metric. CVPR, 2018.
+R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang. \href{https://arxiv.org/abs/1801.03924}{The Unreasonable Effectiveness of Deep Features as a Perceptual Metric}. CVPR, 2018.
 \bibitem{ssim}
-Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli. Image Quality Assessment: From Error Visibility to Structural Similarity. IEEE Transactions on Image Processing, 2004.
+Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli. \href{https://doi.org/10.1109/TIP.2003.819861}{Image Quality Assessment: From Error Visibility to Structural Similarity}. IEEE Transactions on Image Processing, 2004.
+\bibitem{ciede}
+G. Sharma, W. Wu, and E. N. Dalal. \href{https://doi.org/10.1002/col.20070}{The CIEDE2000 Color-Difference Formula: Implementation Notes, Supplementary Test Data, and Mathematical Observations}. Color Research \& Application, 2005. \url{https://doi.org/10.1002/col.20070}.
+\bibitem{konica}
+Konica Minolta. \href{https://sensing.konicaminolta.eu/mi-en/colourblogtop/colour-blog/whatisdeltae}{What is Delta E?} \url{https://sensing.konicaminolta.eu/mi-en/colourblogtop/colour-blog/whatisdeltae}.
 \end{thebibliography}
+
+% Credits des sprites affiches (Fig. 2 et 3). Corvix : ATTRIBUTIONS.md de Tuxemon (30b0514) ; les autres : fiches de wiki.tuxemon.org
+\par\medskip
+\noindent{\small\bfseries\color{paiNavy}Research artefacts}\par
+{\small\noindent Sprites: Viviteel, Vivicinder and Vivitron by Catch Challenger (CC BY). Corvix by Catch Challenger, tweaked by Sanglorian (CC BY-SA 4.0). Sapsnap by Spalding004 (CC BY 4.0).\par}
 
 \end{document}

@@ -1,7 +1,7 @@
 % Présentation, 10 min, 16:9. Compiler :  latexmk -pdf presentation.tex
-% Figures : python scripts/slides_figures_169.py (slides 5 à 12) et python scripts/slides_figures.py (annexes), depuis la racine du repo.
+% Figures : python scripts/slides_figures_169.py (slides 6 à 15) et python scripts/slides_figures.py (annexes), depuis la racine du repo.
 % Notes orales en mots-clés dans \note{} : presentation_notes.pdf les affiche (\setbeameroption{show notes}).
-% Versions précédentes : presentation_v1.tex (16:9 sobre), presentation_v2.tex (4:3, style du cours).
+% Versions précédentes : presentation_v1.tex à presentation_v4.tex.
 \documentclass[aspectratio=169,12pt]{beamer}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -15,8 +15,6 @@
 
 % ---------- à compléter ----------
 \newcommand{\groupe}{Ali Ikched, Rayen Zouaghi, Reda Bouzid}
-\newcommand{\lienrun}{github.com/zouaghi-rayen/pix2pix-DLA}
-\newcommand{\liendata}{dossier \texttt{datasets/tuxemon}}
 
 % ---------- style ----------
 \frenchsetup{StandardLists=true}
@@ -33,10 +31,12 @@
 \definecolor{filet}{HTML}{C9CCD0}\definecolor{vertoui}{HTML}{006400}\definecolor{orangepart}{HTML}{B4480F}\definecolor{rougenon}{HTML}{B00000}
 \newcommand{\src}[1]{{\color{black!65}\footnotesize #1}}
 \newcommand{\dn}{\,$\downarrow$}\newcommand{\hausse}{\,$\uparrow$}
+% notes : question, observation, interprétation, limite
+\newcommand{\noteQ}{\item \textbf{Question :} }\newcommand{\noteO}{\item \textbf{Observation :} }\newcommand{\noteI}{\item \textbf{Interprétation :} }\newcommand{\noteL}{\item \textbf{Limite :} }
 \newcommand{\vig}[2]{{\setlength{\fboxsep}{0.6pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{filet}{white}{\includegraphics[width=#1]{#2}}}}
 % \input primitif : le seul utilisable entre les lignes d'un tabular ; les filets booktabs des fichiers générés deviennent des \hline
 \makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
-\newcommand{\midrule}{\hline}\newcommand{\addlinespace}[1][]{}
+\newcommand{\midrule}{\hline}\newcommand{\addlinespace}[1][]{\ignorespaces}
 
 \title[Pix2Pix]{Pix2Pix}
 \subtitle{Du contour à la créature}
@@ -51,32 +51,29 @@
 
 \begin{frame}[plain,noframenumbering]
   \titlepage
-  \note{10 s. Vraie image de test. Plan : la méthode, puis nos créatures.
-  \transition{Commençons par l'idée du papier.}}
+  \note{5 s. Bonjour. Nous présentons Pix2Pix, et ce qu'il donne sur des sprites de jeu vidéo.}
 \end{frame}
 
 % ================= 1 =================
 \begin{frame}{Une méthode générale, un modèle par tâche}
-  \suite{Comment ça marche ?}
+  \suite{Que contient cette méthode ?}
   \centering
   \includegraphics[width=0.99\textwidth]{papier_fig1.png}\par
   \vspace{1.5mm}
   {\large\textbf{Notre question :} marche-t-elle sur du pixel art, avec peu de données ?}
-  \note{45 s.
+  \note{30 s.
     \begin{itemize}
-      \item Figure 1 d'Isola et al., 2017
-      \item Avant : souvent un algorithme et une perte par tâche
-      \item Idée : la perte est apprise par un réseau
-      \item Même architecture, même perte ; on ré-entraîne pour chaque tâche
-      \item 400 images pour les façades
-      \item Notre travail : données, comparaisons, analyse de $G$ et $D$ ; code des auteurs
+      \item Figure 1 d'Isola et al. : étiquettes, cartes, noir et blanc, contours
+      \item Une même architecture et une même perte, mais un entraînement par tâche
+      \noteQ peut-elle s'adapter à notre domaine, du pixel art, avec peu d'images ?
+      \item On utilise le code des auteurs. Données, protocole et analyses : les nôtres
     \end{itemize}
-    \transition{Avant de répondre, voyons comment marche la méthode.}}
+    \transition{Voyons d'abord ce que contient la méthode.}}
 \end{frame}
 
 % ================= 2 =================
 \begin{frame}{Deux réseaux qui s'affrontent}
-  \suite{Que doivent-ils apprendre ?}
+  \suite{Quel objectif leur donner ?}
   \centering
   \begin{tikzpicture}[font=\normalsize,>={Stealth[length=2.6mm]},im/.style={inner sep=0},line width=0.9pt]
     \colorlet{b}{structure.fg!70}
@@ -89,6 +86,7 @@
     \foreach \i/\y in {0/1.08,1/0.73,2/0.42} \draw[->,structure.fg] ($(2.23,\y)+(\i*0.5,0)$) -- ($(5.82,\y)-(\i*0.5,0)$);
     \node[above] at (4.02,1.28) {\textbf{$G$ : U-Net}};
     \draw[->] (1.4,0) -- (1.88,0);
+    \node[align=center,font=\small,text=orangepart] at (3.9,-2.05) {\textbf{seul hasard : le dropout}\\(pas d'entrée de bruit)};
     \node[im] (g) at (7.9,0) {\vig{23mm}{ex_vivicinder_generated.pdf}};
     \node[above=0.8mm] at (g.north) {sortie $G(x)$};
     \draw[->] (6.15,0) -- (6.53,0);
@@ -107,19 +105,18 @@
     \draw[->,black!50] (x.south) |- (3,-4.5) -| (12.15,-2.7);
     \node[text=black!65,above] at (3.4,-4.5) {$D$ voit aussi $x$};
   \end{tikzpicture}
-  \note{55 s.
+  \note{45 s.
     \begin{itemize}
-      \item $D$ voit \textbf{une} paire à la fois : $(x,y)$ ou $(x,G(x))$
-      \item $D$ conditionnel : crédible \emph{pour ce contour}
-      \item U-Net : les skips transmettent les détails
-      \item PatchGAN : zones de $70\times70$, pas l'image entière
+      \item $G$ : un U-Net. Les skip connections transmettent les détails du contour
+      \item $D$ : un PatchGAN. Il voit une paire, le contour avec la cible \emph{ou} avec la sortie, et juge zone par zone ($70\times70$ pixels)
+      \item Hasard : les auteurs ont d'abord essayé un bruit gaussien en entrée. $G$ a appris à l'ignorer. Leur modèle final n'a que le dropout, actif aussi au test. Ils observent malgré tout peu de variété. On y reviendra
     \end{itemize}
-    \transition{Les deux réseaux s'entraînent l'un contre l'autre. Mais qu'est-ce qu'on leur demande exactement ?}}
+    \transition{Il reste à dire à $G$ ce qu'est une bonne sortie.}}
 \end{frame}
 
 % ================= 3 =================
-\begin{frame}{L1 donne la structure, le GAN les détails}
-  \suite{Et sur nos créatures ?}
+\begin{frame}{L1 donne la structure, le cGAN les détails}
+  \suite{Et loin des photographies ?}
   \centering
   {\large$\displaystyle G^{*}=\arg\min_G\max_D\ \mathcal L_{cGAN}(G,D)+\lambda\,\mathcal L_{L1}(G)\qquad\lambda=100$}\par
   \vspace{2.5mm}
@@ -128,19 +125,18 @@
     \includegraphics[height=43mm]{isola_fig4_entree.png} & \includegraphics[height=43mm]{isola_fig4_L1.png} & \includegraphics[height=43mm]{isola_fig4_L1cGAN.png}\\
   \end{tabular}\par
   \vspace{0.5mm}\src{Isola et al., Fig. 4}
-  \note{55 s.
+  \note{35 s.
     \begin{itemize}
-      \item L1 seule : plusieurs sorties possibles, valeur médiane, donc flou
-      \item cGAN : sanctionne ce qui n'est pas crédible
-      \item Pas de séparation explicite : le modèle y pousse
-      \item Hasard : seulement le dropout (annexe diversité)
+      \item Quand plusieurs sorties sont plausibles, une perte pixel à pixel donne un compromis : la médiane pour L1. D'où le flou
+      \item Le cGAN pénalise ce qui ne ressemble pas à une vraie image pour cette entrée
+      \item Les auteurs additionnent les deux, avec $\lambda=100$
     \end{itemize}
-    \transition{Voilà pour la méthode. Maintenant, on l'applique à nos données.}}
+    \transition{Cette recette est testée surtout sur des photographies. Fonctionne-t-elle sur des images très différentes ?}}
 \end{frame}
 
 % ================= 4 =================
 \begin{frame}{Du contour à la créature}
-  \suite{De zéro, ou d'un modèle existant ?}
+  \suite{Comment juger le résultat ?}
   \centering
   \begin{tikzpicture}[font=\large,>={Stealth[length=3mm]},im/.style={inner sep=0}]
     \node[im] (s) at (0,0) {\vig{38mm}{ex_corvix_target.pdf}};
@@ -148,24 +144,48 @@
     \node[im] (o) at (11,0) {\vig{38mm}{ex_corvix_generated.pdf}};
     \draw[->,line width=1.4pt] ($(s.east)+(0.12,0)$) -- node[above]{\textbf{HED}} ($(e.west)-(0.12,0)$);
     \draw[->,line width=1.4pt] ($(e.east)+(0.12,0)$) -- node[above,font=\normalsize]{\textbf{Pix2Pix}} ($(o.west)-(0.12,0)$);
-    \node[below=1mm] at (s.south) {cible};\node[below=1mm] at (e.south) {contour};\node[below=1mm] at (o.south) {créature générée};
+    \node[below=1mm] at (s.south) {sprite original};\node[below=1mm] at (e.south) {contour};\node[below=1mm] at (o.south) {sprite généré};
   \end{tikzpicture}\par
-  \vspace{4mm}
-  {\LARGE\textbf{371} train \ / \ \textbf{41} test}
-  \note{45 s.
+  \vspace{2mm}
+  {\Large\textbf{371} train \ / \ \textbf{41} test\qquad $256\times256$\qquad $\approx$ 37\,000 itérations}\par
+  \vspace{1.5mm}\src{Contours extraits automatiquement, pas des dessins à main levée}
+  \note{30 s.
     \begin{itemize}
-      \item Tuxemon : jeu libre inspiré de Pokémon
-      \item Contours extraits par HED, alignés avec la cible : plus facile qu'un vrai dessin
-      \item Environ 37\,000 itérations par modèle
-      \item LPIPS : distance perçue ; $\Delta E$ : erreur de couleur ; saturation : vif ou terne
-      \item Split au hasard, par sprite. 30 des 41 ont une forme de la même famille dans le train
+      \item Tuxemon : un jeu libre. Sprites de 64 pixels, agrandis en 256
+      \item Le réseau HED extrait le contour, puis Pix2Pix recolorie. Contour et cible sont donc bien alignés : c'est plus facile qu'un vrai dessin
+      \item Même nombre d'itérations pour chaque modèle
     \end{itemize}
-    \transition{On a peu d'images. Faut-il partir d'un modèle déjà entraîné, ou de zéro ?}}
+    \transition{Avant de comparer des modèles, il faut dire ce qu'on mesure.}}
 \end{frame}
 
 % ================= 5 =================
-\begin{frame}{Repartir de zéro marche mieux}
-  \suite{Quelle perte choisir ?}
+\begin{frame}{Trois mesures, une seule cible}
+  \suite{Réutiliser un modèle, ou partir de zéro ?}
+  \centering\renewcommand{\arraystretch}{1.75}\setlength{\tabcolsep}{8pt}
+  \vspace{2mm}
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \textbf{Mesure} & \textbf{Compare} & \textbf{Zone} & \textbf{Repère}\\
+    \hline
+    LPIPS\dn & perception, à la cible & image entière & 0 : identique\\
+    $\Delta E$\dn & couleur, à la cible & créature & 0 : identique\\
+    Saturation & vivacité moyenne & créature, hors noir & 0,47 : vrais sprites\\
+    \hline
+  \end{tabular}\par
+  \vspace{7mm}
+  {\large\color{orangepart}\textbf{Limite :} une autre couleur plausible est comptée comme une erreur}
+  \note{30 s.
+    \begin{itemize}
+      \item LPIPS et $\Delta E$ mesurent la fidélité à la cible. Plus bas, c'est mieux
+      \item La saturation se compare à la moyenne de nos vrais sprites, 0,47. Ce n'est pas un idéal
+      \noteL une seule cible par contour. Une créature bleue au lieu de verte est pénalisée, même si elle est crédible
+    \end{itemize}
+    \transition{Première question : vaut-il mieux réutiliser un modèle déjà entraîné, ou apprendre directement notre domaine ?}}
+\end{frame}
+
+% ================= 6 =================
+\begin{frame}{De zéro dépasse l'affinage dans nos configurations}
+  \suite{Les deux pertes sont-elles utiles ?}
   \begin{columns}[c]
     \begin{column}{0.685\textwidth}\centering
       \includegraphics[width=\textwidth]{g_transfert.pdf}
@@ -174,141 +194,184 @@
       \includegraphics[width=\textwidth]{g_lpips.pdf}
     \end{column}
   \end{columns}
-  \note{55 s.
+  \vspace{1mm}
+  \centering\src{Images : modèles à 371 images. Courbe : IC à 95\,\% entre 41 images, un entraînement par point}
+  \note{45 s.
     \begin{itemize}
-      \item \textbf{Tel quel} : le modèle de chaussures peint des chaussures (LPIPS 0,41)
-      \item \textbf{Affiné} : $G$ pré-entraîné, $D$ neuf
-      \item De zéro : mieux aux quatre tailles testées
-      \item Hypothèse, non testée : chaussures trop loin de nos créatures
-      \item Images : modèles à 371 images. Courbe : moyenne et IC à 95\,\% entre 41 images, un entraînement par point
-      \item Courbe de couleur en annexe
+      \noteO sans adaptation, le modèle de chaussures échoue (LPIPS 0,41). À 371 images : 0,144 affiné, 0,107 de zéro. De zéro est devant aux quatre tailles
+      \noteI les chaussures sont peut-être trop loin de nos créatures. On ne l'a pas testé
+      \noteL un seul entraînement par point, et un affinage non optimisé. Les petits jeux sont emboîtés : les premiers sprites par ordre alphabétique. On ne conclut donc pas que l'affinage est moins bon en général
     \end{itemize}
-    \transition{On garde donc les modèles entraînés de zéro. Reste à comparer les pertes.}}
-\end{frame}
-
-% ================= 6 =================
-\begin{frame}{cGAN : des couleurs vives, mais pas les bonnes}
-  \suite{Et pendant l'entraînement ?}
-  \centering
-  \includegraphics[height=71mm]{g_pertes.pdf}
-  \note{50 s.
-    \begin{itemize}
-      \item cGAN seul : saturation 0,48, proche de la cible (0,47), mais LPIPS le moins bon
-      \item L1 + cGAN : proche de L1 seule, et aussi terne (0,39 et 0,40)
-      \item Écart L1 / L1 + cGAN petit, un seul entraînement par perte : ne pas classer
-      \item Exemples : médian et difficile. Moyennes sur 41 images. Orange : loin de la saturation cible
-    \end{itemize}
-    \transition{Voilà les résultats finaux. Regardons comment les pertes évoluent pendant l'entraînement.}}
+    \transition{Le modèle s'adapte à notre domaine. Mais a-t-on vraiment besoin des deux termes de la perte ?}}
 \end{frame}
 
 % ================= 7 =================
-\begin{frame}{Des dynamiques adverses différentes selon la perte}
-  \suite{Où passent la forme et la couleur ?}
+\begin{frame}{cGAN : plus vif, mais plus loin de la cible}
+  \suite{Que se passe-t-il pendant l'entraînement ?}
+  \centering
+  \includegraphics[height=64mm]{g_pertes.pdf}
+  \par\vspace{-0.5mm}\src{Moyennes sur 41 images, un entraînement par perte. Plausibilité : non mesurée}
+  \note{45 s.
+    \begin{itemize}
+      \noteO L1 et L1 + cGAN sont proches de la cible : LPIPS 0,104 et 0,107. Le cGAN seul s'en éloigne : 0,131. Mais il est plus vif : 0,48, contre 0,40 et 0,39
+      \noteI trois choses différentes : la fidélité, la vivacité, la plausibilité. On a mesuré les deux premières
+      \noteL nos mesures favorisent L1. Cela ne prouve pas que le cGAN est inutile. Et une saturation moyenne ne dit rien de la distribution des couleurs
+    \end{itemize}
+    \transition{Cet écart entre les pertes se voit-il aussi pendant l'apprentissage ?}}
+\end{frame}
+
+% ================= 8 =================
+\begin{frame}{Des dynamiques adversariales différentes selon la perte}
+  \suite{Comment $G$ garde-t-il la forme ?}
   \centering
   \includegraphics[width=0.93\textwidth]{g_courbes_pertes.pdf}\par
   \vspace{-1mm}
   \raggedright
   \begin{itemize}\setlength{\itemsep}{0.5mm}
-    \item \textbf{cGAN :} perte de $G$ en hausse, mais $\Delta E$ test en baisse (38,5 $\rightarrow$ 25,6)
-    \item \textbf{L1 + cGAN :} la perte de $G$ varie moins
+    \item \textbf{cGAN :} perte adversariale de $G$ en hausse, $\Delta E$ test en baisse (38,5 $\rightarrow$ 25,6)
+    \item \textbf{L1 + cGAN :} perte adversariale de $G$ plus stable
   \end{itemize}
   \vspace{-1mm}
-  \centering\src{Un entraînement par configuration. Pointillés : le pas d'apprentissage commence à baisser.}
+  \centering\src{Un entraînement par perte. $\Delta E$ : epochs 10 et 100. Pointillés : le pas d'apprentissage baisse}
   % Moyennes sur 10 epochs (loss_log.txt) : cGAN, G 1,29 -> 3,11 et D 0,63 -> 0,15 ; L1 + cGAN, G entre 1,58 et 2,15 et D 0,43 -> 0,27.
-  % Delta E test aux checkpoints 10 et 100 (images de test_10 et test_100, 41 images) : cGAN 38,5 -> 25,6 ; L1 + cGAN 26,9 -> 20,6 ; L1 24,2 -> 18,9.
+  % Delta E test aux checkpoints 10 et 100 (scripts/metrics_checkpoints.py, 41 images) : cGAN 38,5 -> 25,6 ; L1 + cGAN 26,9 -> 20,6 ; L1 24,2 -> 18,9.
   \note{35 s.
     \begin{itemize}
-      \item cGAN seul : perte adverse de $G$ de 1,3 à 3,1, perte de $D$ de 0,63 à 0,15. $D$ sépare de mieux en mieux le vrai du faux, sur le train
-      \item Pourtant $G$ progresse sur le test ($\Delta E$ de 38,5 à 25,6 entre les epochs 10 et 100) : la perte adverse se mesure contre un $D$ qui change, ce n'est pas une note de qualité
-      \item L1 + cGAN : perte adverse de $G$ entre 1,6 et 2,2, erreur L1 en baisse
-      \item Papier : avec L1, $G$ doit aussi rester proche de la cible ; ce signal ne passe pas par $D$
-      \item Limites : un seul entraînement, et le pas d'apprentissage baisse après l'epoch 50. On ne conclut pas que L1 stabilise
+      \noteO avec le cGAN seul, la perte adversariale de $G$ passe de 1,3 à 3,1. Pourtant, l'erreur de couleur sur le test baisse de 38,5 à 25,6
+      \noteI cette perte se mesure contre un $D$ qui progresse aussi. Ce n'est pas une note de qualité
+      \noteL un seul entraînement par perte. On n'a pas montré que L1 stabilise les GAN
     \end{itemize}
-    \transition{Ces courbes décrivent l'entraînement, pas ce que le réseau fait. Pour le voir, on a ouvert $G$.}}
-\end{frame}
-
-% ================= 8 =================
-\begin{frame}{Les traits passent par les skips, la couleur par le fond}
-  \suite{Et $D$, que regarde-t-il ?}
-  \centering
-  \includegraphics[height=71mm]{g_unet.pdf}
-  \note{55 s.
-    \begin{itemize}
-      \item On remplace un niveau du U-Net par son activation moyenne
-      \item Sans le skip à 32 px : les traits se brouillent, les couleurs restent
-      \item Sans le fond (16 px et moins) : les traits restent, les couleurs partent
-      \item Mesures sur 41 images en annexe. Occlusion : $G$ colorie localement (annexe)
-    \end{itemize}
-    \transition{Voilà pour G. Mais D devrait corriger les mauvaises couleurs : est-ce qu'il les voit ?}}
+    \transition{Les pertes ne disent pas comment $G$ garde la forme. On regarde donc à l'intérieur.}}
 \end{frame}
 
 % ================= 9 =================
-\begin{frame}{$D$ punit le terne, pas la mauvaise couleur}
-  \suite{Retrouve-t-on le papier ?}
-  \centering\vspace{2mm}
-  \includegraphics[width=0.985\textwidth]{g_scores_D.pdf}
+\begin{frame}{Forme et couleur : des niveaux du U-Net différents}
+  \suite{Quelles parties du contour comptent ?}
+  \centering
+  \includegraphics[height=64mm]{g_unet.pdf}
+  \par\vspace{-0.5mm}\src{Cartes d'activation de $32\times32$, ou de $16\times16$ et moins, remplacées par leur moyenne}
   \note{45 s.
     \begin{itemize}
-      \item Score moyen de $D$ sur 41 images ; positif : jugé vrai. Images : un exemple
-      \item Teinte changée : score presque égal (moyenne de 5 rotations)
-      \item Couleurs ternies : score négatif
-      \item Donc $D$ pousse vers le vif, pas vers la bonne couleur
-      \item Un seul modèle testé
+      \item On remplace les activations d'un niveau par leur moyenne sur le test. Même modèle, rien n'est réentraîné
+      \noteO sans la skip connection de résolution 32, les traits se brouillent. Sans les niveaux de résolution 16 et moins, les traits restent lisibles et les couleurs changent
+      \noteL la séparation n'est pas stricte : chaque coupure change la forme \emph{et} la couleur. Et le réseau n'a jamais vu ces activations
     \end{itemize}
-    \transition{On a vu nos résultats et l'intérieur du modèle. Est-ce que ça confirme le papier ?}}
+    \transition{On sait quels niveaux comptent. Mais quelles zones du contour influencent la sortie ?}}
 \end{frame}
 
 % ================= 10 =================
-\newcommand{\marque}[3]{\tikz[baseline=-1mm]{\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=9.5mm,font=\Large\bfseries]{#2};}\ {\color{#1}\large\textbf{#3}}}
-\begin{frame}{Comme le papier, ou pas ?}
-  \suite{Comment aller plus loin ?}
-  \centering\Large\renewcommand{\arraystretch}{1.75}
-  \begin{tabular}{@{}l@{\hspace{9mm}}l@{\hspace{9mm}}l@{}}
-    \textbf{Données} & \marque{vertoui}{\checkmark}{oui} & Peu d'images suffisent\\
-    \textbf{Pertes} & \marque{rougenon}{$\times$}{non} & L1 seule fait aussi bien\\
-    \textbf{Couleurs} & \marque{orangepart}{$\approx$}{en partie} & Vives avec cGAN seul\\
-    \textbf{Diversité} & \marque{vertoui}{\checkmark}{oui} & Presque une seule sortie\\
-  \end{tabular}
+\begin{frame}{L'effet d'un trait effacé diminue avec la distance}
+  \suite{Et $D$, à quoi est-il sensible ?}
+  \vspace{1mm}
+  \begin{columns}[c]
+    \begin{column}{0.665\textwidth}\centering
+      \includegraphics[width=\textwidth]{g_occlusion.pdf}
+    \end{column}
+    \begin{column}{0.335\textwidth}\centering
+      \includegraphics[width=\textwidth]{g_occlusion_courbe.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \centering\src{Gomme à bords doux. Exemples : carré de 64 px. Mesure : carrés de 48 px, 39 sprites, IC à 95\,\%}
   \note{45 s.
     \begin{itemize}
-      \item Données : 400 façades ; nous 371 sprites, forme réussie
-      \item Pertes : papier, FCN 0,66 (L1 + cGAN) contre 0,42 (L1) ; nous, LPIPS 0,107 contre 0,104
-      \item Couleurs : papier, le cGAN rapproche des vraies couleurs ; nous, 0,48 (cGAN), 0,39 (L1 + cGAN), cible 0,47
-      \item Diversité : $\Delta E\leq$ 2,7 entre tirages
-      \item \textbf{Prudence} : mesures différentes ; les nôtres comparent à une seule cible, ce qui avantage L1
+      \item On efface une zone du contour avec une gomme à bords doux. Un carré blanc net serait une entrée jamais vue, et $G$ y invente des couleurs fluo
+      \noteO la couleur change de 14,8 dans la zone, de 5,5 juste à côté, et de moins de 1 au-delà de 64 pixels
+      \noteI l'influence est surtout locale
+      \noteL l'effet lointain est faible, pas nul. On n'exclut pas une dépendance globale
     \end{itemize}
-    \transition{Deux points restent ouverts : l'écart entre les pertes, et la couleur. D'où nos pistes.}}
+    \transition{On a vu ce que $G$ utilise. Et $D$, à quoi est-il sensible quand il juge une image ?}}
 \end{frame}
 
 % ================= 11 =================
-\begin{frame}{Pistes d'amélioration}
+\begin{frame}{$D$ : plus sensible à la désaturation qu'aux teintes testées}
+  \suite{Plusieurs couleurs pour un même contour ?}
+  \centering\vspace{1mm}
+  \includegraphics[width=0.985\textwidth]{g_scores_D.pdf}
+  \par\vspace{1.5mm}\src{Logit moyen de $D$ sur ses zones et sur 41 images. Positif : jugé vrai. Ni probabilité, ni note de qualité}
+  \note{40 s.
+    \begin{itemize}
+      \noteO on modifie un vrai sprite. Changer la teinte baisse peu le score : +0,8 à +0,6, écart non significatif. Diviser la vivacité par deux le rend négatif : $-$1,7
+      \noteI ce $D$ accepte d'autres teintes. C'est cohérent, car une autre teinte peut être plausible
+      \noteL ces scores sont ceux du $D$ de L1 + cGAN. Dans nos deux autres modèles testés, la teinte compte aussi, mais toujours moins que la désaturation
+    \end{itemize}
+    \transition{Si plusieurs teintes sont acceptables, le modèle devrait pouvoir en proposer plusieurs. Le fait-il ?}}
+\end{frame}
+
+% ================= 12 =================
+\begin{frame}{Malgré le dropout, des sorties très proches}
+  \suite{Que retrouve-t-on du papier ?}
+  \begin{columns}[c]
+    \begin{column}{0.665\textwidth}\centering
+      \includegraphics[height=62mm]{g_diversite.pdf}
+    \end{column}
+    \begin{column}{0.325\textwidth}\centering
+      \includegraphics[width=\textwidth]{g_diversite_courbe.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{0.5mm}
+  \centering\src{10 tirages, 41 contours. Image : le sprite qui varie le plus. Sans dropout : sorties identiques}
+  \note{45 s.
+    \begin{itemize}
+      \item Rappel : le dropout est le seul hasard. On fait dix tirages par contour
+      \noteO deux tirages diffèrent de 2,3 à 2,7 en $\Delta E$. L'écart à la cible est de 19 à 26. Sans dropout, les sorties sont identiques (contrôle fait sur un contour par modèle)
+      \noteI le modèle n'est pas déterministe, mais il varie très peu. C'est vrai aussi pour le cGAN seul : L1 ne suffit donc pas à expliquer ce manque de variété
+      \noteL un seul modèle entraîné par perte
+    \end{itemize}
+    \transition{Les auteurs avaient déjà noté cette faible variété. Que retrouve-t-on d'autre du papier ?}}
+\end{frame}
+
+% ================= 13 =================
+\newcommand{\marque}[3]{\tikz[baseline=-1mm]{\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=9.5mm,font=\Large\bfseries]{#2};}\ {\color{#1}\large\textbf{#3}}}
+\begin{frame}{Par rapport au papier}
+  \suite{Quelles questions restent ouvertes ?}
+  \centering\Large\renewcommand{\arraystretch}{1.75}
+  \begin{tabular}{@{}l@{\hspace{7mm}}l@{\hspace{7mm}}l@{}}
+    \textbf{Données} & \marque{vertoui}{\checkmark}{cohérent} & Contours respectés\\
+    \textbf{Pertes} & \marque{orangepart}{$\approx$}{selon la tâche} & L1 plus proche de la cible\\
+    \textbf{Couleurs} & \marque{orangepart}{$\approx$}{autre mesure} & Plus vives avec cGAN seul\\
+    \textbf{Diversité} & \marque{vertoui}{\checkmark}{cohérent} & $\Delta E\leq$ 2,7 entre tirages\\
+  \end{tabular}
+  \note{40 s.
+    \begin{itemize}
+      \item Données : 400 façades leur suffisent. Nous avons 371 sprites, et un F1 de 0,96 sur les contours
+      \item Pertes : leur L1 + cGAN gagne des étiquettes vers la photo, mais L1 seule gagne dans l'autre sens. Notre résultat ne les contredit donc pas
+      \item Couleurs : ils comparent des distributions, nous une saturation moyenne
+      \item Diversité : même constat, que nous avons chiffré
+    \end{itemize}
+    \transition{Deux questions restent ouvertes : la part du hasard, et le rôle de la zone vue par $D$.}}
+\end{frame}
+
+% ================= 14 =================
+\begin{frame}{Questions ouvertes}
   \suite{Que retenir ?}
   \centering
-  \includegraphics[width=0.985\textwidth]{g_zones_D.pdf}\par
-  \vspace{2mm}
+  \includegraphics[width=0.94\textwidth]{g_zones_D.pdf}\par
+  \vspace{1mm}
+  \src{La taille de $D$ change aussi : 0,01 à 11 M de paramètres. 286 px : théorique (image de 256 px)}\par
+  \vspace{1.5mm}
   \raggedright
-  \begin{itemize}\setlength{\itemsep}{1mm}
+  \begin{itemize}\setlength{\itemsep}{0.5mm}
     \item \textbf{Plusieurs graines :} l'écart L1 / L1 + cGAN vient-il du hasard ?
     \item \textbf{Quatre zones pour $D$ :} retrouve-t-on le papier ?
     \item \textbf{Indices de couleur :} le contour n'en donne pas
   \end{itemize}
-  \note{40 s.
+  \note{20 s.
     \begin{itemize}
-      \item Rien de tout cela n'est un résultat : ce sont des pistes
-      \item Graines : un seul entraînement par modèle aujourd'hui
-      \item Zones : 1, 16, 70, 286 px. Papier (Cityscapes) : 16 et 70 devant 1 et 286. Nous : 70 seulement
-      \item Couleur : le contour ne la donne pas ; ajouter quelques indices en entrée
+      \item Ce sont des pistes, pas des résultats
+      \item Il faudrait plusieurs graines par modèle, puis quatre tailles de zone pour $D$, comme dans le papier
+      \item Et donner à $G$ quelques indices de couleur
     \end{itemize}
-    \transition{Ces tests restent à faire. Voici ce qu'on peut déjà retenir.}}
+    \transition{En attendant, voici ce que nos résultats permettent de dire.}}
 \end{frame}
 
-% ================= 12 =================
+% ================= 15 =================
 \begin{frame}{À retenir}
   \begin{columns}[c]
     \begin{column}{0.56\textwidth}\large
-      \textbf{1.} Une \textbf{méthode} générale, pas un modèle général\\[5mm]
-      \textbf{2.} \textbf{Forme} réussie, \textbf{couleur} ambiguë\\[5mm]
-      \textbf{3.} Une seule proposition par contour
+      \textbf{1.} Pix2Pix \textbf{s'adapte} au pixel art, si on le réentraîne\\[5mm]
+      \textbf{2.} \textbf{Fidèle} à la cible ne veut pas dire \textbf{plausible}\\[5mm]
+      \textbf{3.} Peu de \textbf{variété}, malgré le dropout
     \end{column}
     \begin{column}{0.44\textwidth}\centering\normalsize
       \begin{tabular}{@{}c@{\hspace{2mm}}c@{}}
@@ -318,13 +381,12 @@
     \end{column}
   \end{columns}
   \vspace{9mm}
-  \centering{\color{orangepart}\textbf{Limites :} un seul entraînement par modèle, un petit jeu}
-  \note{50 s.
+  \centering{\color{orangepart}\textbf{Limites :} un entraînement par modèle, 412 sprites, une seule cible}
+  \note{30 s.
     \begin{itemize}
-      \item Réponse : oui pour la forme, avec 371 images, si on ré-entraîne
-      \item Poire : le contour ne dit pas si elle est verte ou orange
-      \item Autres limites : contours HED, pas de vrais dessins ; nos mesures pénalisent une autre couleur plausible
-      \item Split : formes d'une même famille dans train et test
+      \item Réponse à notre question : oui, la forme est respectée avec 371 images. La couleur reste ambiguë
+      \item La poire : orange au lieu de verte. Fausse pour nos mesures, mais crédible
+      \noteL pas de jeu de validation, des contours HED, et 30 des 41 créatures de test ont une forme de la même famille dans le train
     \end{itemize}
     \transition{Merci. Nous sommes prêts pour vos questions.}}
 \end{frame}
@@ -343,61 +405,9 @@
     \hline
     Bruit $z$ & dropout dans trois niveaux du décodeur, actif au test\\
     En pratique, pour $G$ & maximiser $\log D(x,G(x,z))$\\
-    L1 seule / cGAN seul & poids adverse nul / $\lambda=0$\\
+    L1 seule / cGAN seul & poids adversarial nul / $\lambda=0$\\
     \hline
   \end{tabular}
-\end{frame}
-
-\begin{frame}{Annexe : comparaison des pertes}
-  \begin{columns}[c]
-    \begin{column}{0.60\textwidth}\centering
-      \includegraphics[width=\textwidth]{loss_grid.pdf}\par
-      \src{Exemples facile, médian et difficile}
-    \end{column}
-    \begin{column}{0.40\textwidth}\centering\small\setlength{\tabcolsep}{4pt}
-      \begin{tabular}{|l|ccc|}
-        \hline
-        & \textbf{LPIPS}\dn & {\boldmath$\Delta E$}\dn & \textbf{Sat.}\\
-        \hline
-        \tabinput{figures/loss_table.tex}
-        \hline
-      \end{tabular}\par\vspace{1mm}
-      \src{Moyenne sur 41 images,\\un entraînement par perte}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Annexe : repartir de zéro, aussi mieux en couleur}
-  \centering
-  \includegraphics[height=62mm]{g_deltaE.pdf}\par
-  \src{Moyenne et IC à 95\,\% entre les 41 images de test. Un seul entraînement par point.}
-\end{frame}
-
-\begin{frame}{Annexe : un contour, presque une seule créature}
-  \begin{columns}[c]
-    \begin{column}{0.66\textwidth}\centering
-      \includegraphics[width=\textwidth]{diversity_grid.pdf}\par
-      \src{La créature qui varie le plus parmi les 41}
-    \end{column}
-    \begin{column}{0.34\textwidth}\centering\small
-      \textbf{Dix tirages du dropout}\\[1mm]
-      \includegraphics[width=\textwidth]{diversity_chart.pdf}\\[2mm]
-      Sans dropout :\\sorties identiques
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Annexe : occlusion, $G$ colorie localement}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}\centering
-      \includegraphics[height=70mm]{occlusion_grid.pdf}
-    \end{column}
-    \begin{column}{0.42\textwidth}\centering\small
-      \textbf{Couleur modifiée}\\selon la distance à la zone\\[1.5mm]
-      \includegraphics[width=0.98\textwidth]{occlusion_curve.pdf}\\[1mm]
-      \src{Plan $ab$ (CIELAB), zone de 48 px,\\39 créatures. Exemples : 64 px}
-    \end{column}
-  \end{columns}
 \end{frame}
 
 \begin{frame}{Annexe : tous les résultats à un entraînement}
@@ -411,8 +421,9 @@
   \end{tabular}}
 
   \vspace{2mm}
-  \src{Moyenne sur 41 images de test, dernier checkpoint enregistré (jamais choisi sur le test). Perte L1 + cGAN sauf mention contraire.}\\
-  \src{SSIM, PSNR, $\Delta E$ et saturation : sur la créature. Saturation hors trait noir (cible : 0,47).}
+  \src{Moyenne sur 41 images de test, dernier checkpoint. Perte L1 + cGAN sauf mention contraire.}\\
+  \src{SSIM, PSNR, $\Delta E$, saturation : sur la créature. Saturation : hors noir, cible 0,47.}\\
+  \src{F1 contours : HED de la sortie comparé au contour d'entrée, à 2 px près.}
 \end{frame}
 
 \begin{frame}{Annexe : protocole}
@@ -427,101 +438,11 @@
     Pas d'apprentissage & constant, puis linéaire vers 0\\
     Augmentation & miroir horizontal\\
     Split & 371 / 41, au hasard, par sprite\\
+    Jeux de 50, 100, 200 & emboîtés, par ordre alphabétique\\
     \hline
   \end{tabular}\par\vspace{3mm}
   La graine n'était pas fixée : un seul entraînement par modèle.
 \end{frame}
-
-\begin{frame}{Annexe : ce que fait chaque niveau du U-Net}
-  \centering
-  \includegraphics[height=63mm]{cut_curve.pdf}\par
-  \src{Modèle L1 + cGAN. Changement moyen sur la créature ; IC à 95\,\%, 41 images.}
-\end{frame}
-
-\begin{frame}{Annexe : un carré blanc net crée des couleurs fluo}
-  \begin{columns}[c]
-    \begin{column}{0.44\textwidth}\centering\includegraphics[width=\textwidth]{occlusion_controle_grid.pdf}\end{column}
-    \begin{column}{0.54\textwidth}\centering\small\includegraphics[width=0.86\textwidth]{occlusion_controle.pdf}\\[1mm]
-      Vivacité (chroma) dans la zone effacée\\[0.5mm]
-      \begin{tabular}{|c|c|c|}
-        \hline
-        Sans rien effacer & Gomme douce & Carré net\\
-        \hline
-        23,2 & 23,6 & 47,6\\
-        \hline
-      \end{tabular}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Annexe : aucune zone ne trahit seule l'image générée}
-  \begin{columns}[c]
-    \begin{column}{0.56\textwidth}\centering\includegraphics[height=69mm]{occlusion_D.pdf}\end{column}
-    \begin{column}{0.44\textwidth}\small\setlength{\tabcolsep}{3.5pt}
-      \textbf{Variation du score de $D$}\\[1mm]
-      \begin{tabular}{|l|cc|}
-        \hline
-        Image de départ & générée & vraie\\
-        \hline
-        Score initial & $-$8,6 & +0,8\\
-        Échange moyen & +0,3 & $-$0,8\\
-        Meilleur / pire & +1,2 & $-$2,6\\
-        \hline
-      \end{tabular}\\[2mm]
-      \src{Bleu : jugé plus vrai ; orange : plus faux. Carrés de 32 px échangés. 41 images.}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Annexe : Grad-CAM, fidèle pour $D$, pas pour $G$}
-  \begin{columns}[c]
-    \begin{column}{0.60\textwidth}\centering\includegraphics[width=\textwidth]{gradcam_D.pdf}\par
-      \src{Décisions par zone : orange = faux, bleu = vrai}
-    \end{column}
-    \begin{column}{0.40\textwidth}\small\setlength{\tabcolsep}{4pt}
-      \textbf{Baisse de la sortie}\\si on efface 25\,\% des cases\\[1mm]
-      \begin{tabular}{|l|cc|}
-        \hline
-        & fortes & hasard\\
-        \hline
-        $D$, Grad-CAM & 2,01 & 0,85\\
-        $G$, Grad-CAM & 0,01 & 0,61\\
-        $G$, HiResCAM & 3,81 & 0,56\\
-        \hline
-      \end{tabular}\\[2mm]
-      \src{Grad-CAM moyenne les gradients sur l'espace : la position se perd.}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Annexe : limites statistiques}
-  \begin{columns}[c]
-    \begin{column}{0.46\textwidth}\centering\small
-      \begin{tabular}{|l|c|}
-        \hline
-        \textbf{Correction} & $p<0{,}05$\\
-        \hline
-        Aucune & 47\\
-        Benjamini-Hochberg & 47\\
-        Holm & 42\\
-        Bonferroni & 40\\
-        \hline
-      \end{tabular}\par\vspace{1.5mm}
-      \src{56 tests de Wilcoxon appariés :\\8 comparaisons $\times$ 7 métriques, dont l'ancienne saturation, abandonnée depuis}
-    \end{column}
-    \begin{column}{0.54\textwidth}\small
-      \textbf{IC à 95\,\% :} entre 41 images, pour un modèle\\[2mm]
-      Un test dit que deux \emph{modèles} diffèrent, pas deux \emph{méthodes}.\\[4mm]
-      \textbf{L1 + cGAN contre L1}
-      \begin{itemize}
-        \item LPIPS (+0,003) : ne résiste pas à Holm ($p=0{,}053$)
-        \item $\Delta E$ (+1,6) : résiste
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-
 
 \begin{frame}{Annexe : références}
   \small
@@ -533,7 +454,7 @@
     \bibitem{tux} Projet Tuxemon. \texttt{github.com/Tuxemon/Tuxemon}. Auteurs et licences des sprites : \texttt{wiki.tuxemon.org}.
   \end{thebibliography}
   \vspace{1mm}
-  \textbf{Code} : \texttt{\lienrun}\hfill\textbf{Données} : \liendata
+  \src{Figures des slides 1 et 3 : Isola et al., fig. 1 et 4. Sprites : projet Tuxemon.}
 \end{frame}
 
 % =========================== EN RÉSERVE : résultats à 3 graines ===========================

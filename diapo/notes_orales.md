@@ -1,138 +1,168 @@
 # Notes orales (10 min)
 
-Générées depuis les notes de `presentation.tex`. Anciennes versions : `notes_orales_v1.md`, `notes_orales_v2.md`.
-Durée totale : 9 min 45, transitions comprises.
+Générées depuis les notes de `presentation.tex`. Version précédente : `notes_orales_v4.md`.
+
+Durée totale : 9 min 25, transitions comprises.
+
+| Slide | Durée | Fin |
+|---|---|---|
+| Titre | 5 s | 0:05 |
+| 1. Une méthode générale, un modèle par tâche | 30 s | 0:35 |
+| 2. Deux réseaux qui s'affrontent | 45 s | 1:20 |
+| 3. L1 donne la structure, le cGAN les détails | 35 s | 1:55 |
+| 4. Du contour à la créature | 30 s | 2:25 |
+| 5. Trois mesures, une seule cible | 30 s | 2:55 |
+| 6. De zéro dépasse l'affinage dans nos configurations | 45 s | 3:40 |
+| 7. cGAN : plus vif, mais plus loin de la cible | 45 s | 4:25 |
+| 8. Des dynamiques adversariales différentes selon la perte | 35 s | 5:00 |
+| 9. Forme et couleur : des niveaux du U-Net différents | 45 s | 5:45 |
+| 10. L'effet d'un trait effacé diminue avec la distance | 45 s | 6:30 |
+| 11. D : plus sensible à la désaturation qu'aux teintes testées | 40 s | 7:10 |
+| 12. Malgré le dropout, des sorties très proches | 45 s | 7:55 |
+| 13. Par rapport au papier | 40 s | 8:35 |
+| 14. Questions ouvertes | 20 s | 8:55 |
+| 15. À retenir | 30 s | 9:25 |
+
 
 ## Titre
 
-10 s. Vraie image de test. Plan : la méthode, puis nos créatures.
-
-**Transition :** « Commençons par l'idée du papier. »
+5 s. Bonjour. Nous présentons Pix2Pix, et ce qu'il donne sur des sprites de jeu vidéo.
 
 ## 1. Une méthode générale, un modèle par tâche
 
-45 s.
-- Figure 1 d'Isola et al., 2017
-- Avant : souvent un algorithme et une perte par tâche
-- Idée : la perte est apprise par un réseau
-- Même architecture, même perte ; on ré-entraîne pour chaque tâche
-- 400 images pour les façades
-- Notre travail : données, comparaisons, analyse de G et D ; code des auteurs
+30 s.
+- Figure 1 d'Isola et al. : étiquettes, cartes, noir et blanc, contours
+- Une même architecture et une même perte, mais un entraînement par tâche
+- **Question :** peut-elle s'adapter à notre domaine, du pixel art, avec peu d'images ?
+- On utilise le code des auteurs. Données, protocole et analyses : les nôtres
 
-**Transition :** « Avant de répondre, voyons comment marche la méthode. »
+**Transition :** « Voyons d'abord ce que contient la méthode. »
 
 ## 2. Deux réseaux qui s'affrontent
 
-55 s.
-- D voit une paire à la fois : (x,y) ou (x,G(x))
-- D conditionnel : crédible pour ce contour
-- U-Net : les skips transmettent les détails
-- PatchGAN : zones de 70×70, pas l'image entière
+45 s.
+- G : un U-Net. Les skip connections transmettent les détails du contour
+- D : un PatchGAN. Il voit une paire, le contour avec la cible ou avec la sortie, et juge zone par zone (70×70 pixels)
+- Hasard : les auteurs ont d'abord essayé un bruit gaussien en entrée. G a appris à l'ignorer. Leur modèle final n'a que le dropout, actif aussi au test. Ils observent malgré tout peu de variété. On y reviendra
 
-**Transition :** « Les deux réseaux s'entraînent l'un contre l'autre. Mais qu'est-ce qu'on leur demande exactement ? »
+**Transition :** « Il reste à dire à G ce qu'est une bonne sortie. »
 
-## 3. L1 donne la structure, le GAN les détails
+## 3. L1 donne la structure, le cGAN les détails
 
-55 s.
-- L1 seule : plusieurs sorties possibles, valeur médiane, donc flou
-- cGAN : sanctionne ce qui n'est pas crédible
-- Pas de séparation explicite : le modèle y pousse
-- Hasard : seulement le dropout (annexe diversité)
+35 s.
+- Quand plusieurs sorties sont plausibles, une perte pixel à pixel donne un compromis : la médiane pour L1. D'où le flou
+- Le cGAN pénalise ce qui ne ressemble pas à une vraie image pour cette entrée
+- Les auteurs additionnent les deux, avec λ=100
 
-**Transition :** « Voilà pour la méthode. Maintenant, on l'applique à nos données. »
+**Transition :** « Cette recette est testée surtout sur des photographies. Fonctionne-t-elle sur des images très différentes ? »
 
 ## 4. Du contour à la créature
 
+30 s.
+- Tuxemon : un jeu libre. Sprites de 64 pixels, agrandis en 256
+- Le réseau HED extrait le contour, puis Pix2Pix recolorie. Contour et cible sont donc bien alignés : c'est plus facile qu'un vrai dessin
+- Même nombre d'itérations pour chaque modèle
+
+**Transition :** « Avant de comparer des modèles, il faut dire ce qu'on mesure. »
+
+## 5. Trois mesures, une seule cible
+
+30 s.
+- LPIPS et ΔE mesurent la fidélité à la cible. Plus bas, c'est mieux
+- La saturation se compare à la moyenne de nos vrais sprites, 0,47. Ce n'est pas un idéal
+- **Limite :** une seule cible par contour. Une créature bleue au lieu de verte est pénalisée, même si elle est crédible
+
+**Transition :** « Première question : vaut-il mieux réutiliser un modèle déjà entraîné, ou apprendre directement notre domaine ? »
+
+## 6. De zéro dépasse l'affinage dans nos configurations
+
 45 s.
-- Tuxemon : jeu libre inspiré de Pokémon
-- Contours extraits par HED, alignés avec la cible : plus facile qu'un vrai dessin
-- Environ 37 000 itérations par modèle
-- LPIPS : distance perçue ; ΔE : erreur de couleur ; saturation : vif ou terne
-- Split au hasard, par sprite. 30 des 41 ont une forme de la même famille dans le train
+- **Observation :** sans adaptation, le modèle de chaussures échoue (LPIPS 0,41). À 371 images : 0,144 affiné, 0,107 de zéro. De zéro est devant aux quatre tailles
+- **Interprétation :** les chaussures sont peut-être trop loin de nos créatures. On ne l'a pas testé
+- **Limite :** un seul entraînement par point, et un affinage non optimisé. Les petits jeux sont emboîtés : les premiers sprites par ordre alphabétique. On ne conclut donc pas que l'affinage est moins bon en général
 
-**Transition :** « On a peu d'images. Faut-il partir d'un modèle déjà entraîné, ou de zéro ? »
+**Transition :** « Le modèle s'adapte à notre domaine. Mais a-t-on vraiment besoin des deux termes de la perte ? »
 
-## 5. Repartir de zéro marche mieux
+## 7. cGAN : plus vif, mais plus loin de la cible
 
-55 s.
-- Tel quel : le modèle de chaussures peint des chaussures (LPIPS 0,41)
-- Affiné : G pré-entraîné, D neuf
-- De zéro : mieux aux quatre tailles testées
-- Hypothèse, non testée : chaussures trop loin de nos créatures
-- Images : modèles à 371 images. Courbe : moyenne et IC à 95 % entre 41 images, un entraînement par point
-- Courbe de couleur en annexe
+45 s.
+- **Observation :** L1 et L1 + cGAN sont proches de la cible : LPIPS 0,104 et 0,107. Le cGAN seul s'en éloigne : 0,131. Mais il est plus vif : 0,48, contre 0,40 et 0,39
+- **Interprétation :** trois choses différentes : la fidélité, la vivacité, la plausibilité. On a mesuré les deux premières
+- **Limite :** nos mesures favorisent L1. Cela ne prouve pas que le cGAN est inutile. Et une saturation moyenne ne dit rien de la distribution des couleurs
 
-**Transition :** « On garde donc les modèles entraînés de zéro. Reste à comparer les pertes. »
+**Transition :** « Cet écart entre les pertes se voit-il aussi pendant l'apprentissage ? »
 
-## 6. cGAN : des couleurs vives, mais pas les bonnes
-
-50 s.
-- cGAN seul : saturation 0,48, proche de la cible (0,47), mais LPIPS le moins bon
-- L1 + cGAN : proche de L1 seule, et aussi terne (0,39 et 0,40)
-- Écart L1 / L1 + cGAN petit, un seul entraînement par perte : ne pas classer
-- Exemples : médian et difficile. Moyennes sur 41 images. Orange : loin de la saturation cible
-
-**Transition :** « Voilà les résultats finaux. Regardons comment les pertes évoluent pendant l'entraînement. »
-
-## 7. Des dynamiques adverses différentes selon la perte
+## 8. Des dynamiques adversariales différentes selon la perte
 
 35 s.
-- cGAN seul : perte adverse de G de 1,3 à 3,1, perte de D de 0,63 à 0,15. D sépare de mieux en mieux le vrai du faux, sur le train
-- Pourtant G progresse sur le test (ΔE de 38,5 à 25,6 entre les epochs 10 et 100) : la perte adverse se mesure contre un D qui change, ce n'est pas une note de qualité
-- L1 + cGAN : perte adverse de G entre 1,6 et 2,2, erreur L1 en baisse
-- Papier : avec L1, G doit aussi rester proche de la cible ; ce signal ne passe pas par D
-- Limites : un seul entraînement, et le pas d'apprentissage baisse après l'epoch 50. On ne conclut pas que L1 stabilise
+- **Observation :** avec le cGAN seul, la perte adversariale de G passe de 1,3 à 3,1. Pourtant, l'erreur de couleur sur le test baisse de 38,5 à 25,6
+- **Interprétation :** cette perte se mesure contre un D qui progresse aussi. Ce n'est pas une note de qualité
+- **Limite :** un seul entraînement par perte. On n'a pas montré que L1 stabilise les GAN
 
-**Transition :** « Ces courbes décrivent l'entraînement, pas ce que le réseau fait. Pour le voir, on a ouvert G. »
+**Transition :** « Les pertes ne disent pas comment G garde la forme. On regarde donc à l'intérieur. »
 
-## 8. Les traits passent par les skips, la couleur par le fond
-
-55 s.
-- On remplace un niveau du U-Net par son activation moyenne
-- Sans le skip à 32 px : les traits se brouillent, les couleurs restent
-- Sans le fond (16 px et moins) : les traits restent, les couleurs partent
-- Mesures sur 41 images en annexe. Occlusion : G colorie localement (annexe)
-
-**Transition :** « Voilà pour G. Mais D devrait corriger les mauvaises couleurs : est-ce qu'il les voit ? »
-
-## 9. D punit le terne, pas la mauvaise couleur
+## 9. Forme et couleur : des niveaux du U-Net différents
 
 45 s.
-- Score moyen de D sur 41 images ; positif : jugé vrai. Images : un exemple
-- Teinte changée : score presque égal (moyenne de 5 rotations)
-- Couleurs ternies : score négatif
-- Donc D pousse vers le vif, pas vers la bonne couleur
-- Un seul modèle testé
+- On remplace les activations d'un niveau par leur moyenne sur le test. Même modèle, rien n'est réentraîné
+- **Observation :** sans la skip connection de résolution 32, les traits se brouillent. Sans les niveaux de résolution 16 et moins, les traits restent lisibles et les couleurs changent
+- **Limite :** la séparation n'est pas stricte : chaque coupure change la forme et la couleur. Et le réseau n'a jamais vu ces activations
 
-**Transition :** « On a vu nos résultats et l'intérieur du modèle. Est-ce que ça confirme le papier ? »
+**Transition :** « On sait quels niveaux comptent. Mais quelles zones du contour influencent la sortie ? »
 
-## 10. Comme le papier, ou pas ?
+## 10. L'effet d'un trait effacé diminue avec la distance
 
 45 s.
-- Données : 400 façades ; nous 371 sprites, forme réussie
-- Pertes : papier, FCN 0,66 (L1 + cGAN) contre 0,42 (L1) ; nous, LPIPS 0,107 contre 0,104
-- Couleurs : papier, le cGAN rapproche des vraies couleurs ; nous, 0,48 (cGAN), 0,39 (L1 + cGAN), cible 0,47
-- Diversité : ΔE≤  2,7 entre tirages
-- Prudence : mesures différentes ; les nôtres comparent à une seule cible, ce qui avantage L1
+- On efface une zone du contour avec une gomme à bords doux. Un carré blanc net serait une entrée jamais vue, et G y invente des couleurs fluo
+- **Observation :** la couleur change de 14,8 dans la zone, de 5,5 juste à côté, et de moins de 1 au-delà de 64 pixels
+- **Interprétation :** l'influence est surtout locale
+- **Limite :** l'effet lointain est faible, pas nul. On n'exclut pas une dépendance globale
 
-**Transition :** « Deux points restent ouverts : l'écart entre les pertes, et la couleur. D'où nos pistes. »
+**Transition :** « On a vu ce que G utilise. Et D, à quoi est-il sensible quand il juge une image ? »
 
-## 11. Pistes d'amélioration
+## 11. D : plus sensible à la désaturation qu'aux teintes testées
 
 40 s.
-- Rien de tout cela n'est un résultat : ce sont des pistes
-- Graines : un seul entraînement par modèle aujourd'hui
-- Zones : 1, 16, 70, 286 px. Papier (Cityscapes) : 16 et 70 devant 1 et 286. Nous : 70 seulement
-- Couleur : le contour ne la donne pas ; ajouter quelques indices en entrée
+- **Observation :** on modifie un vrai sprite. Changer la teinte baisse peu le score : +0,8 à +0,6, écart non significatif. Diviser la vivacité par deux le rend négatif : -1,7
+- **Interprétation :** ce D accepte d'autres teintes. C'est cohérent, car une autre teinte peut être plausible
+- **Limite :** ces scores sont ceux du D de L1 + cGAN. Dans nos deux autres modèles testés, la teinte compte aussi, mais toujours moins que la désaturation
 
-**Transition :** « Ces tests restent à faire. Voici ce qu'on peut déjà retenir. »
+**Transition :** « Si plusieurs teintes sont acceptables, le modèle devrait pouvoir en proposer plusieurs. Le fait-il ? »
 
-## 12. À retenir
+## 12. Malgré le dropout, des sorties très proches
 
-50 s.
-- Réponse : oui pour la forme, avec 371 images, si on ré-entraîne
-- Poire : le contour ne dit pas si elle est verte ou orange
-- Autres limites : contours HED, pas de vrais dessins ; nos mesures pénalisent une autre couleur plausible
-- Split : formes d'une même famille dans train et test
+45 s.
+- Rappel : le dropout est le seul hasard. On fait dix tirages par contour
+- **Observation :** deux tirages diffèrent de 2,3 à 2,7 en ΔE. L'écart à la cible est de 19 à 26. Sans dropout, les sorties sont identiques (contrôle fait sur un contour par modèle)
+- **Interprétation :** le modèle n'est pas déterministe, mais il varie très peu. C'est vrai aussi pour le cGAN seul : L1 ne suffit donc pas à expliquer ce manque de variété
+- **Limite :** un seul modèle entraîné par perte
+
+**Transition :** « Les auteurs avaient déjà noté cette faible variété. Que retrouve-t-on d'autre du papier ? »
+
+## 13. Par rapport au papier
+
+40 s.
+- Données : 400 façades leur suffisent. Nous avons 371 sprites, et un F1 de 0,96 sur les contours
+- Pertes : leur L1 + cGAN gagne des étiquettes vers la photo, mais L1 seule gagne dans l'autre sens. Notre résultat ne les contredit donc pas
+- Couleurs : ils comparent des distributions, nous une saturation moyenne
+- Diversité : même constat, que nous avons chiffré
+
+**Transition :** « Deux questions restent ouvertes : la part du hasard, et le rôle de la zone vue par D. »
+
+## 14. Questions ouvertes
+
+20 s.
+- Ce sont des pistes, pas des résultats
+- Il faudrait plusieurs graines par modèle, puis quatre tailles de zone pour D, comme dans le papier
+- Et donner à G quelques indices de couleur
+
+**Transition :** « En attendant, voici ce que nos résultats permettent de dire. »
+
+## 15. À retenir
+
+30 s.
+- Réponse à notre question : oui, la forme est respectée avec 371 images. La couleur reste ambiguë
+- La poire : orange au lieu de verte. Fausse pour nos mesures, mais crédible
+- **Limite :** pas de jeu de validation, des contours HED, et 30 des 41 créatures de test ont une forme de la même famille dans le train
 
 **Transition :** « Merci. Nous sommes prêts pour vos questions. »
